@@ -37,11 +37,13 @@ werden damit abgelöst. Der Branch `release/v0.1.7-stable` enthält diesen Stand
   gesamte Aufnahme. Gedraggte Dateien enthalten bei geladenem VST zusätzlich
   VST-Name und Patch; beim internen Synth entfallen diese Angaben. Das VST3-
   Plugin selbst wird nicht per Drag übergeben (Doku).
-- Prüfung: 150 Testfälle / 15757 Assertions, `ctest --preset ninja` 100 %,
+- Prüfung: 150 Testfälle / 15766 Assertions, `ctest --preset ninja` 100 %,
   VST-Auto-Tests der sechs zuvor crashenden Instrumente mit `exit=0`.
+- Debug-Ausgaben des VST-Hosts ausschließlich opt-in (`HEPTACHORD_VST_DEBUG`);
+  keine hartcodierten Windows-Pfade und keine Schreibzugriffe im Normalbetrieb.
 
 ZIP `Heptachord-0.1.7-win.zip` (5,4 MB), SHA-256:
-`1A6731BF9F5FC61513B621A6AF0C925FFB4212C33C38BD35F579ECBC055A9556`
+`701BC61B645E92872F24128B3EA4582FCAB209A096C8C23CE5437C0AB5E1DEB4`
 
 ## v0.1.4
 

@@ -46,6 +46,12 @@ Offene Aufgaben und Ideen. Entscheidungen stehen in `docs/entscheidungen.md`.
       pluginseitiger Absturz in processBlock, vgl. ADR 0009
 - [x] Debug-Logging (dbg_audio.txt) auf Diagnose/Auto-Test begrenzt (opt-in per
       HEPTACHORD_VST_DEBUG/HEPTACHORD_AUTO_VST), kein Default-Write im Normalbetrieb
+      — 27.11.: die letzten beiden unbedingten Writes mit hartcodiertem
+      `C:/Users/zichosch.thomas/...` in InstrumentHost.cpp auf `vstLog()`
+      umgestellt (Entscheidung 102)
+- [x] Release-ZIP `Heptachord-0.1.7-win.zip` aus aktuellem Stand neu gebaut
+      (96 Presets, EXE byte-identisch mit Build), SHA-256 in CHANGELOG/README
+      aktualisiert; Assertion-Zahl 15766 korrigiert (Entscheidung 103)
 - [x] VST-Durchprobierung aller 39 VST3 im System (tools/test_all_vsts.ps1) — 15 klingen,
       7 pluginseitige Crashes, 1 HANG, 1 LOAD_FAIL, Rest sauber ohne Sound (Effekte/MIDI-Tools erwartet)
 - [x] Surge XT nachgetestet (Pfad "Surge Synth Team") — klingt (peak 0.337), alles OK

@@ -77,8 +77,10 @@ VST3-Ordner kopiert und von der DAW gescannt (siehe Download).
 
 ## Download
 
-Aktuelle Version: **v0.1.7** (`Heptachord-0.1.7-win.zip`, SHA-256 steht im
-`CHANGELOG.md`). Quellstand: Branch `release/v0.1.7-stable`.
+Aktuelle Version: **v0.1.7** (`Heptachord-0.1.7-win.zip`, SHA-256
+`701BC61B645E92872F24128B3EA4582FCAB209A096C8C23CE5437C0AB5E1DEB4`;
+vollständiger Nachweis im `CHANGELOG.md`). Quellstand: Branch
+`release/v0.1.7-stable`.
 
 Der Standalone-Ladedialog für externe VST3-Instrumente startet im zuletzt
 genutzten Ordner (im Benutzer-App-Datenverzeichnis gemerkt) bzw. im

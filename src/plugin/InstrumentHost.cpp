@@ -275,15 +275,18 @@ bool VstPluginInstrument::load (const juce::File& file, double sampleRate)
             if (layoutChanged)
                 busesLayoutOk = m_plugin->setBusesLayout (layout);
 
-            // Zustand der Busse protokollieren (welche sind aktiv?).
+            // Zustand der Busse protokollieren (nur im Diagnose-Modus,
+            // HEPTACHORD_VST_DEBUG=1 - kein Schreiben im Normalbetrieb).
+            if (vstDebugEnabled())
             {
-                std::ofstream dbg ("C:/Users/zichosch.thomas/AppData/Local/Temp/opencode/dbg_audio.txt", std::ios::app);
                 for (int i = 0; i < layout.outputBuses.size(); ++i)
-                    dbg << "BUSOUT " << i << " ch=" << layout.outputBuses[i].size()
-                        << " enabled=" << (! layout.outputBuses[i].isDisabled() ? 1 : 0) << '\n';
+                    vstLog ("BUSOUT " + juce::String (i)
+                            + " ch=" + juce::String (layout.outputBuses[i].size())
+                            + " enabled=" + juce::String (! layout.outputBuses[i].isDisabled() ? 1 : 0));
                 for (int i = 0; i < layout.inputBuses.size(); ++i)
-                    dbg << "BUSIN " << i << " ch=" << layout.inputBuses[i].size()
-                        << " enabled=" << (! layout.inputBuses[i].isDisabled() ? 1 : 0) << '\n';
+                    vstLog ("BUSIN " + juce::String (i)
+                            + " ch=" + juce::String (layout.inputBuses[i].size())
+                            + " enabled=" + juce::String (! layout.inputBuses[i].isDisabled() ? 1 : 0));
             }
         }
     }
@@ -292,19 +295,16 @@ bool VstPluginInstrument::load (const juce::File& file, double sampleRate)
     m_prepared = true;
     m_pluginName = m_plugin->getName();
 
-    // Debug: Zustand nach der Aktivierung.
-    {
-        std::ofstream dbg ("C:/Users/zichosch.thomas/AppData/Local/Temp/opencode/dbg_audio.txt", std::ios::app);
-        dbg << "LOAD " << m_pluginName
-            << " reqRate=" << m_sampleRate
-            << " sr=" << m_plugin->getSampleRate()
-            << " bs=" << m_plugin->getBlockSize()
-            << " outCh=" << m_plugin->getTotalNumOutputChannels()
-            << " inCh=" << m_plugin->getTotalNumInputChannels()
-            << " outBuses=" << m_plugin->getBusCount (false)
-            << " inBuses=" << m_plugin->getBusCount (true)
-            << " layoutOk=" << (busesLayoutOk ? 1 : 0) << '\n';
-    }
+    // Debug: Zustand nach der Aktivierung (ebenfalls nur opt-in).
+    vstLog ("LOAD " + m_pluginName
+            + " reqRate=" + juce::String (m_sampleRate, 1)
+            + " sr=" + juce::String (m_plugin->getSampleRate(), 1)
+            + " bs=" + juce::String (m_plugin->getBlockSize())
+            + " outCh=" + juce::String (m_plugin->getTotalNumOutputChannels())
+            + " inCh=" + juce::String (m_plugin->getTotalNumInputChannels())
+            + " outBuses=" + juce::String (m_plugin->getBusCount (false))
+            + " inBuses=" + juce::String (m_plugin->getBusCount (true))
+            + " layoutOk=" + juce::String (busesLayoutOk ? 1 : 0));
     return true;
 }
 

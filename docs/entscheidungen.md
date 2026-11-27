@@ -451,7 +451,8 @@ festgehalten; die vollständige Begründung steht in der Spezifikation.
     (`53144c2`) gesetzt, alter leerer Ordner `heptachord-v014` bleibt nur
     wegen eines Prozess-Locks. Release-ZIP `Heptachord-0.1.7-win.zip`
     (5,4 MB, SHA-256 `1A6731BF...A9556`) gebaut und in CHANGELOG/README
-    verankert (ZIP liegt in `release/`, gitignored).
+    verankert (ZIP liegt in `release/`, gitignored). Der damalige SHA ist
+    ueberholt; Stand 27.11.2026 siehe Entscheidung 103.
 96. **Osirus-Stille ist pluginseitig** - Zusaetzlich geprueft: Single-Modus
     (alle Stimmen Kanal 1), geoeffneter Editor, MIDI-Programmwechsel 0 und
     der Peak ueber **alle 6 Ausgangskanaele** (0.0002 = Stille). Damit ist
@@ -510,3 +511,24 @@ festgehalten; die vollständige Begründung steht in der Spezifikation.
     Programm-API oder MIDI-Programmwechsel vorgegeben werden. Das Patch muss
     im Plugin-Editor selbst gewaehlt werden (oder ueber einen noch nicht
     existierenden Import des Plugin-State).
+
+## Runde 24 (Technische Schulden)
+
+102. **Debug-Logging wirklich opt-in** - Zwei Stellen in
+    `src/plugin/InstrumentHost.cpp` (Bus-Status und LOAD-Status nach
+    `prepareToPlay`) schrieben unbedingt in den hartcodierten Pfad
+    `C:/Users/zichosch.thomas/AppData/Local/Temp/opencode/dbg_audio.txt`.
+    Damit war die fruehere Aussage "kein Default-Write" nicht ganz wahr.
+    Beide Writes jetzt ueber `vstLog()` / `vstDebugEnabled()` (nur bei
+    `HEPTACHORD_VST_DEBUG=1`); Ziel weiterhin `debugLogFile()` unter
+    `<temp>/opencode`, kein benutzerspezifischer Pfad mehr im Code.
+103. **Release-ZIP aktualisiert** - Das alte Artefakt (19.11., 5.682.949
+    Bytes) enthielt weder DRAG REC, noch das neue Dateinamen-Schema, noch den
+    gemerkten VST3-Ordner. Neuer Build aus dem aktuellen Release-Stand
+    (Standalone-EXE byte-identisch mit dem Build), 102 Dateien inklusive 96
+    Presets, 5.698.236 Bytes, SHA-256
+    `701BC61B645E92872F24128B3EA4582FCAB209A096C8C23CE5437C0AB5E1DEB4`.
+    Wegen der Selbstreferenz (Doku liegt im ZIP) wurde die SHA-Zeile vor dem
+    Packen neutralisiert und danach in CHANGELOG *und* README eingetragen.
+    Die Assertion-Zahl im CHANGELOG auf 15766 korrigiert. ZIP weiterhin
+    gitignored, kein Release-Tag.
