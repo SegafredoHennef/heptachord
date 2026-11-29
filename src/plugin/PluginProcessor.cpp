@@ -1,5 +1,6 @@
 #include "plugin/PluginProcessor.h"
 
+#include "plugin/KeyboardInput.h"
 #include "plugin/ParameterLayout.h"
 #include "plugin/PluginEditor.h"
 
@@ -182,28 +183,25 @@ void Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer
     const ParameterValues values = m_binding.current();
     const HostTimeline timeline = buildTimeline (buffer.getNumSamples());
 
-    // Letzte Eingangsnote fuer den Export merken (M1, Decision 84).
-    // Der Audio-Thread schreibt, der UI-Thread liest beim EXPORT-Klick.
-    for (const auto metadata : midiMessages)
-        if (metadata.getMessage().isNoteOn())
-            m_lastInputNote.store (metadata.getMessage().getNoteNumber(),
-                                    std::memory_order_relaxed);
-
-    // Tastatur des Standalones: eingegangene Noten in den Eingangspuffer
-    // mischen. Der Zeitstempel waechst pro Ereignis, damit die Reihenfolge
-    // (Note-Off vor Note-On) erhalten bleibt. Im VST3 bleibt alles unberuehrt.
+    // Tastatur des Standalones zuerst in den Eingangspuffer mischen und
+    // danach die letzte Eingangsnote bestimmen (Entscheidung 115). Frueher
+    // lief der Scan vor dem Merge, deshalb sahen Notenzeile und Piano-Roll
+    // keine Keyboard-Noten. Der Audio-Thread schreibt, der UI-Thread liest
+    // ueber lastInputNote(); im VST3 bleibt der Keyboard-Puffer unberuehrt.
     if (isStandalone())
     {
         const std::lock_guard<std::mutex> lock (m_keyboardMutex);
-
-        int sample = 0;
-        for (const auto metadata : m_keyboardMidi)
-        {
-            midiMessages.addEvent (metadata.getMessage(), sample);
-            ++sample;
-        }
-
-        m_keyboardMidi.clear();
+        m_lastInputNote.store (
+            mergeKeyboardAndFindInputNote (midiMessages, m_keyboardMidi, true,
+                                           m_lastInputNote.load (std::memory_order_relaxed)),
+            std::memory_order_relaxed);
+    }
+    else
+    {
+        m_lastInputNote.store (
+            mergeKeyboardAndFindInputNote (midiMessages, m_keyboardMidi, false,
+                                           m_lastInputNote.load (std::memory_order_relaxed)),
+            std::memory_order_relaxed);
     }
 
     // midiMessages ist Ein- und Ausgabe zugleich; der Bridge kopiert zuerst.

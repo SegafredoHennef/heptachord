@@ -22,10 +22,10 @@ bestehenden musikalischen Kern. Bestätigt (Runde 1, alle „A"):
 |---|---|
 | Core | `src/core`: 22 Dateien, ~2.279 Zeilen, **JUCE-frei** (nur C++20-Standardbibliothek) — portabel |
 | Plugin-Schicht | `src/plugin`: 24 Dateien, ~4.076 Zeilen, JUCE-typisiert |
-| UI | Fix 1000×664, ~135 Controls (54 Slider, 49 Toggles, ~18 Combos, 14 Buttons), kleinste Trefferflächen 26×19 px, Schrift 10–22 pt, kein Touch-Handling |
+| UI | Fix 1000×780 (seit Entscheidung 114; zuvor 1000×664), ~135 Controls (54 Slider, 49 Toggles, ~18 Combos, 14 Buttons), kleinste Trefferflächen 26×19 px, Schrift 10–22 pt, kein Touch-Handling |
 | Audio | Standalone nutzt JUCE-AudioProcessor; Hosting-VST3 mit 512 Samples vorbereitet; Test-Synth sample-rategetrieben |
 | MIDI | Externer `juce::MidiInput` (erstes Gerät) für FA/FC/FB/F8; Keyboard A–K/Y/Z/Leertaste; PPQ 480 |
-| Dateien | 96 Presets (JSON) via CWD/App-Pfad, `heptachord.ini` im App-Datenverzeichnis, Debug-Logs mit hartcodiertem Windows-Pfad, Export in `<temp>/Heptachord` |
+| Dateien | 120 Presets (JSON) via CWD/App-Pfad, `heptachord.ini` im App-Datenverzeichnis, Debug-Logs mit hartcodiertem Windows-Pfad, Export in `<temp>/Heptachord` |
 | Build | CMake 3.28+, C++20, VS18/Ninja-Presets, Catch2 via FetchContent; JUCE 9.0.5 (Submodul `d60b7a78`) |
 | Android | **Keine** Gradle-/Manifest-/Toolchain-Dateien im Repo. JUCE-CMake-API: „Android targets are not currently supported"; JUCE 9 selbst unterstützt Android (API 24+, NDK 26, Oboe/AAudio) |
 | Tests | 150 Catch2-Fälle; teils mit kompilierte Windows-Pfaden (`HEPTACHORD_SOURCE_DIR`), CI `windows-latest`, pluginval Windows |
@@ -42,7 +42,7 @@ oder Produktentscheidungen.
 | 1. Core + Tests | 0,5–1 Wo | 0,3–0,6 Wo | `src/core` unverändert übersetzen; Catch2 auf NDK/Linux; pfadabhängige Tests umstellen |
 | 2. Audio/MIDI-Grundgerüst | 1–2 Wo | 0,7–1,5 Wo | Oboe/AAudio über JUCE, Sample-Rate/Blockgröße, Touch-Keyboard, USB-MIDI-Berechtigungen, MIDI-Clock-Fallback |
 | 3. Mobile-UI | 3–5 Wo | 2–3,5 Wo | Neues Layout: Phone (Portrait) + Tablet (Landscape), Touch-Ziele ≥48 dp, Navigation zwischen Global/Voices/Steps statt 8 Spalten nebeneinander, Preset-/Transport-/Recorder-Zugriff |
-| 4. Persistenz | 1 Wo | 0,5–0,8 Wo | 96 Presets in app-private Daten, Ini-Einstellungen, Scoped Storage statt direkter Pfade; Debug-Log-Pfade entfernen |
+| 4. Persistenz | 1 Wo | 0,5–0,8 Wo | 120 Presets in app-private Daten, Ini-Einstellungen, Scoped Storage statt direkter Pfade; Debug-Log-Pfade entfernen |
 | 5. Desktop-Specialties abgrenzen | 0,5 Wo | 0,2–0,4 Wo | VST3-Host, `DocumentWindow`, FileChooser/NativeMessageBox, OS-File-Drag, Env-Test-Hooks für Android kompilieren lassen oder deaktivieren |
 | 6. QA auf Geräten | 1–2 Wo | 1–2 Wo | Latenz, Touch, Rotation, verschiedene Android-Versionen/Geräteklassen, Battery/Background |
 | **MVP gesamt** | **≈ 8–14 Wo** | **≈ 5–10 Wo** | **Lauffähige App mit Sequencer, internem Synth, Presets, Touch-Keyboard, MIDI** |

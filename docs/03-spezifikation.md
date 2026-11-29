@@ -531,7 +531,8 @@ Blocks.
 - Parameter-IDs sind eingefroren (`tests/parameter_ids.txt`, Entscheidung 40).
   Eine Änderung braucht eine `schemaVersion`-Erhöhung **und** eine
   Migrationsregel im Preset-Loader.
-- 96 Factory-Presets: 12 Grundtöne × 8 Skalen, je Skala ein Charakter-Muster,
+- 120 Factory-Presets: 12 Grundtöne × 10 Skalen (8 diatonisch + Pentatonik
+  Dur/Moll, ADR 0011), je Skala ein Charakter-Muster,
   das nur im Grundton transponiert (Entscheidungen 19 und 82).
 - MIDI-Export (nur Standalone): ein Zyklus als Standard-MIDI Format 1,
   PPQ 480, vier Spuren; deterministisch mit festem Seed 1, letzte Note

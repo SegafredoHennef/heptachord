@@ -4,6 +4,11 @@ Offene Aufgaben und Ideen. Entscheidungen stehen in `docs/entscheidungen.md`.
 
 ## Offen
 
+- [x] Piano-Roll mit Klaviatur-Geometrie (Oktavengrenzen, schmale erhöhte
+      schwarze Tasten, alle beschriftet) — Entscheidungen 115–117
+- [x] Keyboard-Note aktualisiert THRU/H1/H2/H3 und Piano-Roll nicht: Reihenfolge
+      Merge/Scan und Latch der Eingangsnote korrigiert, Catch2-Test grün
+
 - [ ] "Skala zwei mal auswaehlbar" — klaeren, welche ComboBox entfernt werden soll
 - [ ] Richtung aus oberster Zeile entfernen (Position klaeren)
 - [x] main-Branch bereinigt: lokales `main` auf den stabilen Stand

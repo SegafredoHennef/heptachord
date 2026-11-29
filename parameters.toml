@@ -46,9 +46,9 @@ id = "scale"
 group = "global"
 label = "Skala"
 type = "choice"
-choices = ["Dur", "Moll", "Harmonisch Moll", "Melodisch Moll", "Dorisch", "Phrygisch", "Lydisch", "Mixolydisch"]
+choices = ["Dur", "Moll", "Harmonisch Moll", "Melodisch Moll", "Dorisch", "Phrygisch", "Lydisch", "Mixolydisch", "Pentatonik Dur", "Pentatonik Moll"]
 default = "Dur"
-note = "Reihenfolge wie im Original"
+note = "Reihenfolge wie im Original; 8/9 = Pentatonik (ADR 0011, Gradmenge mit 5 Stufen/Oktave)"
 
 [[param]]
 id = "rate"

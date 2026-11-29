@@ -532,3 +532,118 @@ festgehalten; die vollständige Begründung steht in der Spezifikation.
     Packen neutralisiert und danach in CHANGELOG *und* README eingetragen.
     Die Assertion-Zahl im CHANGELOG auf 15766 korrigiert. ZIP weiterhin
     gitignored, kein Release-Tag.
+
+## Runde 25 (Grilling: Pentatonik, Notenanzeige, Piano-Roll)
+
+104. **Pentatonik als zwei Stufentabellen** - Entscheidung im ADR 0011
+    (`docs/adr/0011-pentatonik-als-stufentabellen.md`). Gradmenge innerhalb
+    der Dur-/Moll-Tabelle (Weggang 4./7. bzw. 2./6. Stufe):
+    "Pentatonik Dur" = {0,2,4,7,9}, "Pentatonik Moll" = {0,3,5,7,10}.
+105. **Choice-Platzierung** - Beide Skalen als neue Choices **angehaengt**
+    (Index 8/9, `kNumScales` 8 -> 10). Indices 0-7 unveraendert -> 96
+    Factory-Presets und alle bestehenden Presets bleiben gueltig ohne
+    Migration; `schemaVersion` bleibt 1. Nur choice-Range 0-9 in
+    `parameters.toml` + Golden-File `tests/parameter_ids.txt` neu.
+    Labels "Pentatonik Dur"/"Pentatonik Moll" in allen drei
+    Bezeichnungsmoden konstant (kein Notenname beteiligt).
+106. **Semantik der Aufnahme** - Die generierte Harmonie (Thru + H1-H3)
+    erzeugt bei gewaehlter Pentatonik ausschliesslich Toen dieser Tabelle;
+    REC, MIDI-Export und NOTEN-Export spiegeln das ohne eigenen Filter
+    (Planung laeuft ueber die Stufentabelle). Akzeptanzkriterien
+    T21/T22 (Plan 3.5, verifiziert 3.5.1).
+107. **Grad-Raum bei Pentatonik: Oktave = 5 Stufen** - `degreeToSemitone`
+    nutzt die Tabellengroesse als Gradbasis (`floorDiv(grad, n)`, n = 7
+    diatonisch / 5 pentatonisch). Gradabstaende bleiben als Stufenz�hlung
+    gueltig, Intervalle verschieben sich bei Pentatonik-Auswahl
+    (diatonisch +2 = Terz, pentatonisch +3). Kein Nachfilter -
+    Stimmen bleiben per Konstruktion in der Skala.
+108. **Notenanzeige (Feature 2)** - Pitch-Tokens mit Oktavnummer
+    (MIDI-Standard 60 = C4), z.B. `C4`, `Cis4`, `Eb4`; alle vier Stimmen
+    (Thru, H1-H3) je Step in fester Reihenfolge, folgt dem
+    Bezeichnungsmodus, ruhende Stimmen zeigen "-". Core liefert eine
+    JUCE-freie Token-Funktion (ADR 0007), Anzeige im Editor-Step-Grid.
+109. **Piano-Roll-Zeile (Feature 3)** - Feste Zeile unterhalb des
+    Step-Grids: aufsteigende Tastatur von links nach rechts, Reichweite
+    vom tiefsten zum hoechsten Ton des Zyklus (mind. eine Oktave). Der
+    laufende Step hebt die zu drueckenden Tasten der vier Stimmen hervor.
+110. **Keine neuen Parameter fuer die Anzeigen** - Features 2/3 sind rein
+    darstellend und immer sichtbar; kein Toggle, keine frozen ID
+    (Entscheidung 40 bleibt unberuehrt).
+111. **Factory-Presets fuer Pentatonik** - +24 (12 Grundtoene x 2
+    Pentatonik-Skalen), gesamt 120.
+112. **Oktavnummern-Konvention der Tokens** - MIDI-Standard (scientific
+    pitch notation): 60 = C4, 48 = C3, 72 = C5. Bereits im Projekt
+    praezent (MidiRender `kFallbackNote`, Spec-Konventionen).
+
+**Glossar:** neue Begriffe **Pentatonik**; **Skala** um die beiden
+Pentatonik-Tabellen erweitert (Runde 25).
+
+## Runde 26 (Pentatonik-Factory-Presets)
+
+113. **120 Factory-Presets (12 Grundtoene x 10 Skalen)** - Die 24 neuen
+    Pentatonik-Presets erhalten eine eigene Datei-Reihe mit Praefix
+    `heptachord_pNN_<grundton>_pentatonik_<dur|moll>.heptachord`
+    (p01..p24, p-Index = Grundton*2 + Skala-8). Die bestehenden 96
+    Dateien (Decision 82, `heptachord_NN_...`) bleiben byte-identisch -
+    keine Umbenennung, keine Migration. Das Praefix sortiert hinter allen
+    Ziffern, sodass die lexicographische Sortierung von `Preset::
+    factoryPresets()` die chromatische Reihenfolge korrekt haelt
+    (gemischt zweistellige/dreistellige Nummern wuerden sortieren
+    durcheinander). Charakter-Muster: Pentatonik Dur = offen/weit
+    (PingPong-Pendel, laengere Gates, Step 8 Rest), Pentatonik Moll =
+    Swing/bluesy (Akzente Aussensteps, Step 4 Rest, Step 6 Hold).
+    Tests: 96er-Matrix + 24er-Erweiterung, Namen (C/H), 120 Presets
+    valide. Doku (README, Spec, Android-Plan) auf 120 aktualisiert.
+
+## Runde 27 (UI: Notenanzeige + Piano-Roll-Zeile, Features 2/3)
+
+114. **UI-Erweiterung um Notenzeile und Piano-Roll-Zeile** (M3, Plan §4/§5) -
+    Zwei sichtbare Ergaenzungen, keine neuen Parameter (Entscheidung 110 bleibt
+    unberuehrt):
+    - **Feature 2 (Notenanzeige):** Jede Step-Spalte zeigt unter der
+      Stimmenmaske vier Zeilen (Thru, H1, H2, H3) mit dem Pitch-Token
+      (notenames::noteToken, MIDI 60 = C4, folgt dem Bezeichnungsmodus;
+      Ruhestimmen tragen "--"). Laufender Step hervorgehoben.
+    - **Feature 3 (Piano-Roll):** Feste Zeile unter dem Grid mit aufsteigender
+      Tastatur (gleich breite Zellen, Schwarz-/Weisston-Kodierung) vom tiefsten
+      zum hoechsten Ton des Zyklus (mindestens eine Oktave, 0...127 geklemmt);
+      der laufende Step hebt die zu drueckenden Tasten der vier Stimmen
+      (highlightYellow) hervor; Beschriftung mit demselben Pitch-Token.
+    - **Fensterhoehe 664 -> 780** (Entscheidung 70 aktualisiert), damit beides
+      ohne Kompromisse lesbar bleibt; Zoom transformiert den Inhalts-Container
+      unveraendert. Android-Plan entsprechend aktualisiert.
+    - **Core:** notedisplay::stepVoices / pianoRollRange (JUCE-frei, ADR 0007)
+      sowie voicePitchFor (aus StepPlanner extrahiert, gemeinsame Regel fuer
+      Signalweg und Anzeige). Tests T26/T27 gruen (160 Testfaelle / 22172
+      Assertions). Editor-Repaint bei jeder Parameteraenderung, damit die
+      Anzeigen (Grad, Oktave, Offset, Maske, Skala, Grundton, Bezeichnungsmodus)
+      nachgezogen werden.
+
+## Runde 28 (Eingangsnote und Klaviatur-Geometrie)
+
+115. **Keyboard-Note aktualisiert die Notenanzeige** - Zwei Ursachen:
+    (a) `processBlock` las `m_lastInputNote` aus `midiMessages`, bevor die
+    Keyboard-Noten aus `m_keyboardMidi` eingemischt wurden; die Bridge sah
+    sie, die Anzeige nicht. (b) Jeder Block ohne Note-On setzte den Wert
+    wieder auf 0, wodurch eine kurze Tap-Note sofort verschwand. Neue
+    Free-Funktion `mergeKeyboardAndFindInputNote()` in
+    `src/plugin/KeyboardInput.*`: erst mergen, dann scannen, und ein
+    Block ohne Note-On behaelt den gelatchten Wert (Glossar: Latch).
+    Catch2-Regressionstest in `tests/test_keyboardinput.cpp`; Auto-Test-Sonde
+    vor dem Fix `lastInputNote=0`, danach `60`. Kein neues Parameter.
+116. **Piano-Roll mit echter Klaviatur-Geometrie** - Der 60px-Streifen
+    zeichnete bisher gleich breite Halbton-Zellen. Neue Zeichenlogik nur im
+    Editor: `keyboardKeyRange()` erweitert den notenabgeleiteten Bereich auf
+    Oktavengrenzen (C..H), begrenzt ihn auf eine bzw. zwei Oktaven und
+    zentriert ihn um die Eingangsnote. Weisse Tasten in voller Breite,
+    schwarze Tasten 60% Breite / 60% Hoehe ueber den Grenzen, gezeichnet
+    nach den weissen. Der JUCE-freie Core (`pianoRollRange`) bleibt
+    unveraendert. Keine Maus-Interaktion (Q4=A).
+117. **Auch schwarze Tasten beschriftet** - Die schwarzen Tasten tragen
+    dasselbe Pitch-Token wie die weissen (Bezeichnungsmodus); die gelbe
+    Hervorhebung der aktiven Stimmen bleibt erhalten.
+118. **Release-ZIP erneut gebaut** - Der Stand enthaelt jetzt 120 Presets
+    (96 diatonisch + 24 Pentatonik), 126 Dateien, 5.726.865 Bytes, SHA-256
+    `D6AB8913C61ECB9329B2B68E08C4E70FAC632D2AAA4F5F73F88518C7C24FE2DF`.
+    Wie in 103 wurde die SHA-Zeile vor dem Packen neutralisiert und danach
+    in CHANGELOG und README eingetragen. Der SHA aus 103 ist damit ueberholt.

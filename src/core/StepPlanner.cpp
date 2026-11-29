@@ -37,20 +37,28 @@ void StepPlanner::clearNote()
 
 int StepPlanner::voicePitch (int voiceIndex, const StepSettings& step, int baseGrad) const
 {
+    return voicePitchFor (m_settings, voiceIndex, step, baseGrad, m_note);
+}
+
+int voicePitchFor (const EngineSettings& settings, int voiceIndex,
+                   const StepSettings& step, int baseGrad, int inputNote) noexcept
+{
+    const int note = std::clamp (inputNote, 0, 127);
+
     if (voiceIndex == kVoiceThru)
     {
-        if (! m_settings.thru.snap)
-            return m_note;
+        if (! settings.thru.snap)
+            return note;
 
-        return snapToScale (m_note, m_settings.scale, m_settings.root);
+        return snapToScale (note, settings.scale, settings.root);
     }
 
-    const auto& voice = m_settings.harmony[static_cast<std::size_t> (voiceIndex - 1)];
+    const auto& voice = settings.harmony[static_cast<std::size_t> (voiceIndex - 1)];
 
     // Grad = Basisgrad + Voice-Grad + Step-Offset (alle diatonisch).
     const int grade = baseGrad + voice.degree + step.offset;
-    const int semitone = degreeToSemitone (grade, m_settings.scale);
-    const int pitch = m_settings.root + semitone + 12 * voice.octave;
+    const int semitone = degreeToSemitone (grade, settings.scale);
+    const int pitch = settings.root + semitone + 12 * voice.octave;
 
     return std::clamp (pitch, 0, 127);
 }

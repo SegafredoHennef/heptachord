@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Erzeugt die 96 Factory-Presets fuer Heptachord (12 Grundtoene x 8 Skalen).
+"""Erzeugt die 120 Factory-Presets fuer Heptachord (12 Grundtoene x 10 Skalen).
 
 Jede Skala hat ein musikalisch interessantes Step-Muster ("Charakter",
-Decision 82); die 96 Presets setzen dasselbe Muster an allen 12
+Decision 82); die 120 Presets setzen dasselbe Muster an allen 12
 chromatischen Grundtoenen um - nur `root` aendert sich. Die Anzeigenamen
 (German-Kanon-Form, Grundton zuerst) leiten sich im Editor aus root + Skala
 + Bezeichnungsmodus ab; der JSON-`name` bleibt die deutsche Kanon-Form.
 
+Nummerierung (Decision 82, erweitert mit Pentatonik / ADR 0011):
+- diatonisch: heptachord_NN_slug_slug (NN = root*8+scale+1, 01..96) - unveraendert
+- Pentatonik: heptachord_pNN_slug_slug (p01..p24, danach sortierend, weil
+  "p" lexicographisch hinter allen Ziffern liegt - die 96 bestehenden
+  Dateinamen bleiben stabil und die chromatische Reihenfolge bleibt korrekt)
+
 Achtung: Overrides muessen die exakten Parameter-IDs (mit Punkt) verwenden,
-z. B. "s3.mode" - unbekannte Schluessel wie "s3_mode" wuerden beim Laden
+z. B. "s3.mode" - unbekannte Schluessel wie "s3_mode" werden beim Laden
 still ignoriert (Preset::fromJson).
 """
 import json
@@ -36,9 +42,11 @@ for i in range(1, 9):
 ROOT_NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "Ais", "H"]
 ROOT_SLUGS = ["c", "cis", "d", "dis", "e", "f", "fis", "g", "gis", "a", "ais", "h"]
 SCALE_NAMES = ["Dur", "Moll", "Harmonisch Moll", "Melodisch Moll",
-               "Dorisch", "Phrygisch", "Lydisch", "Mixolydisch"]
+               "Dorisch", "Phrygisch", "Lydisch", "Mixolydisch",
+               "Pentatonik Dur", "Pentatonik Moll"]
 SCALE_SLUGS = ["dur", "moll", "harmonisch_moll", "melodisch_moll",
-               "dorisch", "phrygisch", "lydisch", "mixolydisch"]
+               "dorisch", "phrygisch", "lydisch", "mixolydisch",
+               "pentatonik_dur", "pentatonik_moll"]
 
 # Charakter-Muster pro Skala - exakt die Overrides der bisherigen Presets
 # p1..p8 (v0.1.0/v0.1.1), jetzt mit den echten Parameter-IDs (Punkt statt
@@ -64,6 +72,14 @@ SCALE_PATTERNS = [
     {"direction": 1, "s1.velocity": 130.0, "s4.velocity": 120.0,
      "s5.velocity": 120.0, "s8.velocity": 130.0,
      "h1.degree": 2, "h2.degree": 3, "h3.degree": 5},
+    # Pentatonik Dur: offen und weit - PingPong-Pendel, laengere Gates,
+    # kein harter Schluss am Zyklusende (Step 8 als Rest).
+    {"direction": 2, "harm.spread": 0.2, "h1.gate": 70.0,
+     "h2.gate": 70.0, "h3.gate": 70.0, "s8.mode": 2},
+    # Pentatonik Moll: Swing/bluesy, Akzente auf den Aussensteps,
+    # ruhende Mitte (Step 4 Rest, Step 6 Hold).
+    {"swing": 50.0, "s1.velocity": 130.0, "s8.velocity": 120.0,
+     "s4.mode": 2, "s6.mode": 1},
 ]
 
 # Default-Werte aus parameters.toml (Choice-Parameter als Index!)
@@ -92,8 +108,15 @@ for i in range(1, 9):
     DEFAULTS[f"s{i}.v4"] = True
 
 
+def slot_name(root, scale):
+    """Dateiname-Slot: diatonisch 01..96 (Decision 82), Pentatonik p01..p24."""
+    if scale < 8:
+        return f"{root * 8 + scale + 1:02d}"
+    return f"p{root * 2 + (scale - 8) + 1:02d}"
+
+
 def preset(root, scale):
-    """Ein Preset: Grundton root (0..11) + Skala scale (0..7) + Charakter."""
+    """Ein Preset: Grundton root (0..11) + Skala scale (0..9) + Charakter."""
     params = dict(DEFAULTS)
     params["root"] = root
     params["scale"] = scale
@@ -108,10 +131,10 @@ os.makedirs(out_dir, exist_ok=True)
 
 count = 0
 for root in range(12):
-    for scale in range(8):
-        slot = root * 8 + scale + 1  # stabile chromatische ID (Decision 82)
+    for scale in range(10):
+        slot = slot_name(root, scale)  # stabile chromatische ID (Decision 82)
         p = preset(root, scale)
-        filename = f"heptachord_{slot:02d}_{ROOT_SLUGS[root]}_{SCALE_SLUGS[scale]}.heptachord"
+        filename = f"heptachord_{slot}_{ROOT_SLUGS[root]}_{SCALE_SLUGS[scale]}.heptachord"
         path = os.path.join(out_dir, filename)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(p, f, indent=2, ensure_ascii=False)

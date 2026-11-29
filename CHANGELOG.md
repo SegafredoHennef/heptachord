@@ -2,6 +2,31 @@
 
 Die Detailentscheidungen stehen im Log `docs/entscheidungen.md`.
 
+## v0.1.8 (in Arbeit)
+
+- Pentatonik als Skala: zwei neue Choices (Index 8 „Pentatonik Dur",
+  9 „Pentatonik Moll"), `kNumScales` 8 → 10; Grad-Raum 5 Stufen pro Oktave
+  (ADR 0011, Entscheidungen 104–113). Harmonie erzeugt bei gewählter
+  Pentatonik ausschließlich Töne der Tabelle; REC/MIDI/NOTEN-Export spiegeln das.
+- +24 Factory-Presets (12 Grundtöne × 2), gesamt 120; eigene `p`-Reihe
+  (p01–p24), bestehende 96 Dateinamen unverändert.
+- Notenanzeige (Feature 2): vier Zeilen (Thru/H1/H2/H3) mit Pitch-Token
+  (MIDI 60 = C4) je Step-Spalte; folgt dem Bezeichnungsmodus; ruhende
+  Stimmen zeigen „–" (Entscheidung 108/112/114).
+- Piano-Roll-Zeile (Feature 3): feste Zeile unter dem Grid mit aufsteigender
+  Tastatur vom tiefsten zum höchsten Ton des Zyklus (mind. eine Oktave);
+  laufender Step hebt die zu drückenden Tasten hervor (Entscheidung 109/114).
+  Die Tasten haben jetzt echte Klaviatur-Geometrie: Oktavengrenzen, breite
+  weiße und schmale erhöhte schwarze Tasten, alle beschriftet (115–117).
+- Fix: eine mit dem Computer-Keyboard angeschlagene Note aktualisiert jetzt
+  THRU/H1/H2/H3 und die Piano-Roll. `m_lastInputNote` wurde vor dem
+  Keyboard-Merge gelesen und in blöcken ohne Note-On zurückgesetzt; beides
+  behoben, mit Catch2-Test und Auto-Test-Sonde verifiziert (Entscheidung 115).
+- Editor-Fensterhöhe 664 → 780 (Entscheidung 114).
+- Core: `notedisplay::stepVoices`/`pianoRollRange`, `voicePitchFor` (JUCE-frei).
+- Prüfung: 164 Testfälle / 22181 Assertions, `ctest --preset ninja` 100 %,
+  `gen_params.py --check` ok (118 Parameter, Golden-File unverändert).
+
 ## v0.1.7
 
 Stabiler Stand auf v0.1.4-Basis; die zurückgezogenen Linien v0.1.5/v0.1.6
@@ -42,8 +67,8 @@ werden damit abgelöst. Der Branch `release/v0.1.7-stable` enthält diesen Stand
 - Debug-Ausgaben des VST-Hosts ausschließlich opt-in (`HEPTACHORD_VST_DEBUG`);
   keine hartcodierten Windows-Pfade und keine Schreibzugriffe im Normalbetrieb.
 
-ZIP `Heptachord-0.1.7-win.zip` (5,4 MB), SHA-256:
-`701BC61B645E92872F24128B3EA4582FCAB209A096C8C23CE5437C0AB5E1DEB4`
+ZIP `Heptachord-0.1.7-win.zip` (5,5 MB), SHA-256:
+`D6AB8913C61ECB9329B2B68E08C4E70FAC632D2AAA4F5F73F88518C7C24FE2DF`
 
 ## v0.1.4
 

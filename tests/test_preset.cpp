@@ -98,7 +98,7 @@ TEST_CASE ("Default-Preset roundtripped ist identisch zu den Defaults", "[preset
 TEST_CASE ("Factory-Presets sind valide und laden ohne Fehler", "[preset]")
 {
     const auto presets = Preset::factoryPresets();
-    REQUIRE (presets.size() == 96);
+    REQUIRE (presets.size() == 120);
 
     for (const auto& preset : presets)
     {
@@ -129,12 +129,13 @@ TEST_CASE ("Factory-Presets sind valide und laden ohne Fehler", "[preset]")
     }
 }
 
-TEST_CASE ("Factory-Presets bilden die 96er-Matrix in chromatischer Reihenfolge", "[preset]")
+TEST_CASE ("Factory-Presets bilden die 120er-Matrix in chromatischer Reihenfolge", "[preset]")
 {
     const auto presets = Preset::factoryPresets();
-    REQUIRE (presets.size() == 96);
+    REQUIRE (presets.size() == 120);
 
-    // Slot i = Grundton * 8 + Skala (Decision 82).
+    // Slot i = Grundton * 8 + Skala (Decision 82) fuer die 96 diatonischen;
+    // danach die 24 Pentatonik-Presets p01..p24 (ADR 0011): Index 96 + root*2.
     for (int i = 0; i < 96; ++i)
     {
         const int root = i / 8;
@@ -145,12 +146,25 @@ TEST_CASE ("Factory-Presets bilden die 96er-Matrix in chromatischer Reihenfolge"
         REQUIRE (preset.getValues()[static_cast<std::size_t> (params::id_root)] == static_cast<float> (root));
         REQUIRE (preset.getValues()[static_cast<std::size_t> (params::id_scale)] == static_cast<float> (scale));
     }
+
+    for (int root = 0; root < 12; ++root)
+    {
+        for (int scale = 8; scale < 10; ++scale)
+        {
+            const int index = 96 + root * 2 + (scale - 8);
+            const auto& preset = presets[static_cast<std::size_t> (index)];
+
+            INFO ("Pentatonik-Index " << index << " erwartet Grundton " << root << ", Skala " << scale);
+            REQUIRE (preset.getValues()[static_cast<std::size_t> (params::id_root)] == static_cast<float> (root));
+            REQUIRE (preset.getValues()[static_cast<std::size_t> (params::id_scale)] == static_cast<float> (scale));
+        }
+    }
 }
 
 TEST_CASE ("Charakter-Pattern ist pro Skala identisch, nur der Grundton transponiert", "[preset]")
 {
     const auto presets = Preset::factoryPresets();
-    REQUIRE (presets.size() == 96);
+    REQUIRE (presets.size() == 120);
 
     // Alle Werte von C-Dur bis H-Mixolydisch: Grundton C gegen Grundton F
     // (Index 5) - ausser root darf nichts abweichen (Decision 82).
@@ -169,12 +183,29 @@ TEST_CASE ("Charakter-Pattern ist pro Skala identisch, nur der Grundton transpon
                      == fromF.getValues()[static_cast<std::size_t> (i)]);
         }
     }
+
+    // Dasselbe fuer die zwei Pentatonik-Presets (ADR 0011): Index 96 + root*2.
+    for (int scale = 8; scale < 10; ++scale)
+    {
+        const auto& fromC = presets[static_cast<std::size_t> (96 + (scale - 8))];
+        const auto& fromF = presets[static_cast<std::size_t> (96 + 10 + (scale - 8))];
+
+        for (int i = 0; i < params::kNumParameters; ++i)
+        {
+            if (i == params::id_root)
+                continue;
+
+            INFO ("Pentatonik-Skala " << scale << ", Parameter " << params::kParams[static_cast<std::size_t> (i)].id);
+            REQUIRE (fromC.getValues()[static_cast<std::size_t> (i)]
+                     == fromF.getValues()[static_cast<std::size_t> (i)]);
+        }
+    }
 }
 
 TEST_CASE ("Preset-Namen sind Grundton-zuerst in deutscher Kanon-Form", "[preset]")
 {
     const auto presets = Preset::factoryPresets();
-    REQUIRE (presets.size() == 96);
+    REQUIRE (presets.size() == 120);
 
     REQUIRE (presets[0].getName() == "C Dur");
     REQUIRE (presets[1].getName() == "C Moll");
@@ -183,6 +214,12 @@ TEST_CASE ("Preset-Namen sind Grundton-zuerst in deutscher Kanon-Form", "[preset
     REQUIRE (presets[10 * 8 + 1].getName() == "Ais Moll");   // Slot 81
     REQUIRE (presets[11 * 8].getName() == "H Dur");          // Slot 89
     REQUIRE (presets[95].getName() == "H Mixolydisch");
+
+    // Pentatonik: Index 96 + root*2 + (scale - 8).
+    REQUIRE (presets[96].getName() == "C Pentatonik Dur");
+    REQUIRE (presets[97].getName() == "C Pentatonik Moll");
+    REQUIRE (presets[106].getName() == "F Pentatonik Dur");
+    REQUIRE (presets[119].getName() == "H Pentatonik Moll");
 }
 
 TEST_CASE ("Falsche schemaVersion wird abgelehnt", "[preset]")

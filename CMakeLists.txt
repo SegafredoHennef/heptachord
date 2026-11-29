@@ -21,6 +21,7 @@ add_library(heptachord_core STATIC
     src/core/StepClock.cpp
     src/core/StepSequencer.cpp
     src/core/StepPlanner.cpp
+    src/core/NoteDisplay.cpp
     src/core/NoteTracker.cpp
     src/core/StepEngine.cpp
     src/core/MidiClock.cpp
@@ -57,6 +58,7 @@ juce_add_plugin(heptachord
 
 target_sources(heptachord PRIVATE
     src/plugin/ParameterLayout.cpp
+    src/plugin/KeyboardInput.cpp
     src/plugin/ParameterBinding.cpp
     src/plugin/ProcessorBridge.cpp
     src/plugin/TestSynth.cpp
@@ -103,6 +105,7 @@ add_executable(heptachord_tests
     tests/test_scales.cpp
     tests/test_parameters.cpp
     tests/test_notenames.cpp
+    tests/test_notedisplay.cpp
     tests/test_stepclock.cpp
     tests/test_sequencer.cpp
     tests/test_planner.cpp
@@ -118,8 +121,10 @@ add_executable(heptachord_tests
     tests/test_midiexport.cpp
     tests/test_audioexport.cpp
     tests/test_recorder.cpp
+    tests/test_keyboardinput.cpp
     src/plugin/ProcessorBridge.cpp
     src/plugin/TestSynth.cpp
+    src/plugin/KeyboardInput.cpp
     src/plugin/Preset.cpp
     src/plugin/ComputerKeyboard.cpp
     src/plugin/MidiExport.cpp

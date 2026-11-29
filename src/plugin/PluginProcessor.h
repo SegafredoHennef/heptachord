@@ -74,6 +74,9 @@ public:
     // Aktuell abgespielter Step (0 .. 7), -1 wenn keiner (Standalone-Highlight).
     int currentStepIndex() const noexcept { return m_currentStepIndex.load (std::memory_order_relaxed); }
 
+    // Letzte Eingangsnote fuer die Notenanzeige (0 = noch keine -> C4-Fallback).
+    int lastInputNote() const noexcept { return m_lastInputNote.load (std::memory_order_relaxed); }
+
     // Reset-Taster des Editors: loest die Flanke ohne Parameter-Rückschreiben
     // aus (Entscheidung 67).
     void triggerReset() noexcept { m_bridge.requestReset(); }

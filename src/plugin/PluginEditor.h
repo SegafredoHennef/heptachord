@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/EngineTypes.h"
+#include "core/SettingsFromValues.h"
 #include "plugin/LookAndFeel.h"
 #include "plugin/Preset.h"
 
@@ -167,6 +169,10 @@ private:
 
     void paintContent (juce::Graphics& g);
     void paintContentOver (juce::Graphics& g);
+    void paintPianoRoll (juce::Graphics& g);
+
+    // Aktuelle Engine-Einstellungen + Eingangsnote fuer die Anzeigen (Features 2/3).
+    EngineSettings currentEngineSettings() const;
 
     // VST-Editor (VITAL etc.) sichtbar?
     bool m_instrumentEditorVisible = false;
@@ -174,6 +180,11 @@ private:
     // Step-Highlight: aktueller Step (0..7, -1 = keiner) und die Spaltenbereiche.
     int m_highlightedStep = 0;
     std::array<juce::Rectangle<int>, 8> m_stepColumnAreas {};
+
+    // Feature 2: Notenzeile je Step-Spalte (4 Zeilen = Thru, H1, H2, H3).
+    std::array<std::array<juce::Rectangle<int>, kNumVoices>, 8> m_noteRowAreas {};
+    // Feature 3: Piano-Roll-Zeile unter dem Grid.
+    juce::Rectangle<int> m_pianoRollArea {};
 
     // Tastatur des Standalones (QWERTZ-freundlich, siehe ComputerKeyboard.h).
     int keyboardOctave = 0;

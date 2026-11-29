@@ -1,6 +1,8 @@
 #include "plugin/PluginEditor.h"
 
+#include "core/NoteDisplay.h"
 #include "core/NoteNames.h"
+#include "core/StepPlanner.h"
 #include "core/MidiRender.h"
 #include "core/ParameterTable.h"
 #include "plugin/ComputerKeyboard.h"
@@ -10,6 +12,8 @@
 
 #include <juce_data_structures/juce_data_structures.h>
 
+#include <algorithm>
+#include <cmath>
 #include <functional>
 #include <fstream>
 
@@ -18,7 +22,7 @@ namespace heptachord
 namespace
 {
 constexpr int kWindowWidth = 1000;
-constexpr int kWindowHeight = 664;
+constexpr int kWindowHeight = 780;   // +116: Platz fuer Notenzeile + Piano-Roll (Entscheidung 114)
 constexpr int kMargin = 12;
 constexpr int kGap = 8;
 constexpr int kHeaderHeight = 42;
@@ -55,6 +59,44 @@ void rememberVst3Folder (const juce::File& folder)
     juce::PropertiesFile props (vst3SettingsFile(), juce::PropertiesFile::Options {});
     props.setValue ("lastVst3Folder", folder.getFullPathName());
     props.saveIfNeeded();
+}
+
+// Klaviatur-Geometrie: den notenabgeleiteten Bereich auf Oktavengrenzen
+// (C..H) erweitern und auf eine bzw. zwei Oktaven begrenzen (Entscheidung 116).
+// Der Core-Bereich bleibt unveraendert; nur die Zeichenlogik richtet danach.
+notedisplay::PitchRange keyboardKeyRange (const notedisplay::PitchRange& derived,
+                                          int inputNote, int width)
+{
+    const int note = inputNote > 0 ? std::clamp (inputNote, 0, 127) : 60;
+    int low = (derived.lowest / 12) * 12;
+    int high = ((derived.highest + 11) / 12) * 12 - 1;
+
+    if (high - low > 23)
+    {
+        const int root = (note / 12) * 12;
+        low = root - 12;
+        high = root + 11;
+    }
+
+    if (high - low < 11)
+        high = low + 11;
+
+    // Schmale Fenster: nur eine Oktave, beginnend bei der Eingangsnote.
+    if (width < 420)
+    {
+        low = (note / 12) * 12;
+        high = low + 11;
+    }
+
+    low = std::clamp (low, 0, 127);
+    high = std::clamp (high, low, 127);
+    if (high - low < 11)
+    {
+        high = std::min (127, low + 11);
+        low = std::max (0, high - 11);
+    }
+
+    return { low, high };
 }
 
 juce::String stepId (int index, const char* suffix)
@@ -1300,16 +1342,22 @@ void Editor::refreshNameLabels()
 
 void Editor::parameterChanged (const juce::String& parameterID, float /*newValue*/)
 {
-    if (parameterID != "names.mode")
-        return;
+    const bool nameModeChanged = (parameterID == "names.mode");
 
     // Kann aus jedem Thread kommen (Host-Automation); UI-Aenderung auf den
     // Message-Thread umleiten, SafePointer gegen geschlossenes Fenster.
     juce::Component::SafePointer<Editor> safeThis { this };
-    juce::MessageManager::callAsync ([safeThis]
+    juce::MessageManager::callAsync ([safeThis, nameModeChanged]
     {
-        if (safeThis != nullptr)
+        if (safeThis == nullptr)
+            return;
+
+        if (nameModeChanged)
             safeThis->refreshNameLabels();
+
+        // Die Noten- und Piano-Roll-Anzeige (Features 2/3) haengen an vielen
+        // Parametern (Grad, Oktave, Offset, Maske, Skala, Grundton, ...).
+        safeThis->m_content.repaint();
     });
 }
 
@@ -1320,6 +1368,123 @@ void Editor::paint (juce::Graphics&)
 
 void Editor::paintOverChildren (juce::Graphics&)
 {
+}
+
+void Editor::paintPianoRoll (juce::Graphics& g)
+{
+    if (m_pianoRollArea.isEmpty())
+        return;
+
+    auto area = m_pianoRollArea.reduced (2, 0);
+
+    // Titelzeile.
+    auto titleArea = area.removeFromTop (12);
+    g.setColour (HeptachordLookAndFeel::muted());
+    g.setFont (juce::FontOptions (9.0f, juce::Font::bold));
+    g.drawText ("PIANO-ROLL (aufsteigende Tasten)", titleArea,
+                juce::Justification::centredLeft);
+
+    auto keysArea = area;
+    if (keysArea.isEmpty())
+        return;
+
+    const auto settings = currentEngineSettings();
+    const int inputNote = (processor.lastInputNote() > 0) ? processor.lastInputNote() : 60;
+    const auto range = keyboardKeyRange (notedisplay::pianoRollRange (settings, inputNote),
+                                         inputNote, keysArea.getWidth());
+
+    // Aktive Tasten des laufenden Steps (Hervorhebung).
+    std::array<bool, 128> activeKeys {};
+    activeKeys.fill (false);
+    if (m_highlightedStep >= 0 && m_highlightedStep < kNumSteps)
+    {
+        const auto voices = notedisplay::stepVoices (settings, m_highlightedStep, inputNote);
+        for (int v = 0; v < kNumVoices; ++v)
+            if (voices.active[static_cast<std::size_t> (v)])
+                activeKeys[static_cast<std::size_t> (voices.pitches[static_cast<std::size_t> (v)])] = true;
+    }
+
+    const int count = range.highest - range.lowest + 1;
+    if (count <= 0 || keysArea.getWidth() <= 0 || keysArea.getHeight() <= 0)
+        return;
+
+    const auto isBlack = [] (int pitch)
+    {
+        const int pc = pitch % 12;
+        return pc == 1 || pc == 3 || pc == 6 || pc == 8 || pc == 10;
+    };
+
+    int whiteCount = 0;
+    for (int pitch = range.lowest; pitch <= range.highest; ++pitch)
+        if (! isBlack (pitch))
+            ++whiteCount;
+    if (whiteCount <= 0)
+        return;
+
+    const float whiteWidth = static_cast<float> (keysArea.getWidth()) / static_cast<float> (whiteCount);
+    const int nameMode = currentNameMode();
+
+    const auto whiteKeysBefore = [&] (int pitch)
+    {
+        int n = 0;
+        for (int p = range.lowest; p < pitch; ++p)
+            if (! isBlack (p))
+                ++n;
+        return n;
+    };
+
+    const auto drawKey = [&] (int pitch, juce::Rectangle<int> bounds, bool black)
+    {
+        const bool isActive = activeKeys[static_cast<std::size_t> (pitch)];
+        g.setColour (isActive ? HeptachordLookAndFeel::highlightYellow()
+                              : black ? HeptachordLookAndFeel::background().brighter (0.08f)
+                                      : HeptachordLookAndFeel::panelRaised());
+        g.fillRect (bounds.reduced (1));
+        g.setColour (HeptachordLookAndFeel::line());
+        g.drawRect (bounds.reduced (1), 1);
+
+        // Auch schwarze Tasten tragen das Pitch-Token (Entscheidung 117).
+        g.setColour (isActive ? HeptachordLookAndFeel::background()
+                              : HeptachordLookAndFeel::muted());
+        g.setFont (juce::FontOptions (8.0f));
+        g.drawText (juce::String (notenames::noteToken (pitch, nameMode)),
+                    bounds, juce::Justification::centred);
+    };
+
+    // Erst die weissen Tasten in voller Breite, dann die schmalen,
+    // erhoehten schwarzen Tasten ueber den Grenzen (Entscheidung 116).
+    for (int pitch = range.lowest; pitch <= range.highest; ++pitch)
+    {
+        if (isBlack (pitch))
+            continue;
+
+        const int wi = whiteKeysBefore (pitch);
+        const int x0 = keysArea.getX() + static_cast<int> (std::round (wi * whiteWidth));
+        const int x1 = keysArea.getX() + static_cast<int> (std::round ((wi + 1) * whiteWidth));
+        drawKey (pitch, { x0, keysArea.getY(), x1 - x0, keysArea.getHeight() }, false);
+    }
+
+    const int blackWidth = std::max (6, static_cast<int> (std::round (whiteWidth * 0.6)));
+    const int blackHeight = keysArea.getHeight() * 3 / 5;
+    for (int pitch = range.lowest; pitch <= range.highest; ++pitch)
+    {
+        if (! isBlack (pitch))
+            continue;
+
+        const int boundary = keysArea.getX()
+                           + static_cast<int> (std::round (whiteKeysBefore (pitch) * whiteWidth));
+        drawKey (pitch, { boundary - blackWidth / 2, keysArea.getY(),
+                          blackWidth, blackHeight }, true);
+    }
+}
+
+EngineSettings Editor::currentEngineSettings() const
+{
+    ParameterValues values = defaultParameterValues();
+    for (int i = 0; i < params::kNumParameters; ++i)
+        if (auto* p = processor.apvts.getRawParameterValue (params::kParams[i].id))
+            values[static_cast<std::size_t> (i)] = p->load();
+    return settingsFromValues (values);
 }
 
 void Editor::paintContentOver (juce::Graphics& g)
@@ -1424,6 +1589,55 @@ void Editor::paintContent (juce::Graphics& g)
         g.setColour (HeptachordLookAndFeel::muted());
         g.drawText (caption.text, caption.area, juce::Justification::centredLeft);
     }
+
+    // Feature 2: Notenzeile je Step-Spalte (Thru, H1, H2, H3).
+    {
+        const auto settings = currentEngineSettings();
+        const int inputNote = (processor.lastInputNote() > 0) ? processor.lastInputNote() : 60;
+        const int mode = currentNameMode();
+        const int currentStep = m_highlightedStep;
+
+        for (int stepIndex = 0; stepIndex < kNumSteps; ++stepIndex)
+        {
+            const auto stepVoicesResult = notedisplay::stepVoices (settings, stepIndex, inputNote);
+            const bool highlighted = (stepIndex == currentStep);
+
+            for (int voice = 0; voice < kNumVoices; ++voice)
+            {
+                const auto& area = m_noteRowAreas[static_cast<std::size_t> (stepIndex)]
+                                       [static_cast<std::size_t> (voice)];
+                if (area.isEmpty())
+                    continue;
+
+                const bool active = stepVoicesResult.active[static_cast<std::size_t> (voice)];
+                juce::String token = juce::String (u8"–");
+                if (active)
+                    token = juce::String (notenames::noteToken (
+                        stepVoicesResult.pitches[static_cast<std::size_t> (voice)], mode));
+
+                // Kleiner Stimmen-Marker links, damit die vier Zeilen eindeutig
+                // zugeordnet bleiben (Thru/H1/H2/H3).
+                const char* markers[kNumVoices] = { "T", "H1", "H2", "H3" };
+                const int markerWidth = 18;
+                auto markerArea = area.withWidth (markerWidth);
+                auto tokenArea = area.withTrimmedLeft (markerWidth + 2);
+
+                g.setColour (HeptachordLookAndFeel::muted());
+                g.setFont (juce::FontOptions (8.0f));
+                g.drawText (markers[voice], markerArea, juce::Justification::centredLeft);
+
+                if (highlighted)
+                    g.setColour (HeptachordLookAndFeel::highlightYellow());
+                else
+                    g.setColour (active ? HeptachordLookAndFeel::text()
+                                        : HeptachordLookAndFeel::muted());
+                g.setFont (juce::FontOptions (9.0f));
+                g.drawText (token, tokenArea, juce::Justification::centredLeft);
+            }
+        }
+    }
+
+    paintPianoRoll (g);
 
     // Kleiner Akzent unter dem Titel.
     g.setColour (HeptachordLookAndFeel::accent());
@@ -1636,6 +1850,11 @@ void Editor::layoutSteps (juce::Rectangle<int> area)
     auto inner = area.reduced (kPanelPadding);
     inner.removeFromTop (kZoneTitleHeight);
 
+    // Feature 3: Piano-Roll-Zeile quer unter dem Grid reservieren.
+    constexpr int rollHeight = 60;
+    m_pianoRollArea = inner.removeFromBottom (rollHeight);
+    inner.removeFromBottom (6);
+
     const int columnWidth = inner.getWidth() / 8;
 
     for (int index = 0; index < 8; ++index)
@@ -1675,6 +1894,12 @@ void Editor::layoutSteps (juce::Rectangle<int> area)
         for (int voice = 0; voice < 4; ++voice)
             controls.mask[static_cast<std::size_t> (voice)]->setBounds (
                 maskRow.getX() + voice * maskWidth + 1, maskRow.getY(), maskWidth - 2, 19);
+
+        // Feature 2: Notenzeile je Step-Spalte (4 Zeilen, Thru/H1/H2/H3).
+        column.removeFromTop (4);
+        auto& rows = m_noteRowAreas[static_cast<std::size_t> (index)];
+        for (int voice = 0; voice < kNumVoices; ++voice)
+            rows[static_cast<std::size_t> (voice)] = column.removeFromTop (11);
     }
 }
 

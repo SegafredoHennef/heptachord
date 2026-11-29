@@ -36,10 +36,23 @@ folgt dem Bezeichnungsmodus).
 _Avoid_: Root Note, Key, Tonika
 
 **Skala**:
-Eine der acht Stufentabellen (Dur, Moll, Harmonisch Moll, Melodisch Moll,
-Dorisch, Phrygisch, Lydisch, Mixolydisch), die festlegt, welche Halbtonstufen
-innerhalb einer Oktave skaleneigen sind.
+Eine der Stufentabellen, die festlegt, welche Halbtonstufen innerhalb einer
+Oktave skaleneigen sind: die acht diatonischen Tabellen (Dur, Moll,
+Harmonisch Moll, Melodisch Moll, Dorisch, Phrygisch, Lydisch, Mixolydisch)
+sowie die beiden fünfstufigen Pentatonik-Tabellen (Entscheidung aus Runde 3
+des Grillings, Umsetzung ausstehend).
 _Avoid_: Mode, Tonart, Temperament
+
+**Pentatonik**:
+Eine fünfstufige Skala als Gradmenge innerhalb der Dur- bzw. Moll-Tabelle:
+die **Dur-Pentatonik** lässt die 4. und 7. Stufe weg (Halbtonmengen-Offsets
+{0, 2, 4, 7, 9}; z. B. C-Dur: C, D, E, G, A), die **Moll-Pentatonik** lässt die
+2. und 6. Stufe weg ({0, 3, 5, 7, 10}; z. B. A-Moll: A, C, D, E, G). Beide
+sind über dieselbe Combobox wie die diatonischen Modi auswählbar; alle
+generierten Stimmen (Thru + H1–H3) bleiben innerhalb der gewählten Menge.
+Bei Pentatonik hat die Oktave **fünf Stufen** — Gradabstände zählen dann
+Pentatonik-Stufen (ADR 0011).
+_Avoid_: Pentatonic Scale, Fünf-Ton-Leiter, Modus
 
 **Zyklus**:
 Ein vollstaendiger Durchlauf aller aktiven Steps in der gewaehlten Richtung

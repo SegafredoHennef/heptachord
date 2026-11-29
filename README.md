@@ -9,11 +9,11 @@ Heptachord ist ein **Instrument mit stillem Audio-Ausgang**: es verarbeitet kein
 Audio, sondern gibt Noten auf MIDI-Kanälen aus (ADR 0001). Die Standalone-
 Variante bringt einen einfachen Test-Synth mit.
 
-**Status: v0.1.7.** Signalweg (M2b), Oberfläche (M3), Presets (M5)
+**Status: v0.1.8 (in Arbeit).** Signalweg (M2b), Oberfläche (M3), Presets (M5)
 und MIDI-Clock sind fertig: alle 118 Parameter liegen auf einer Seite (globale
 Leiste mit INSTRUMENT-Panel, Stimmen, acht Step-Spalten), das Erscheinungsbild
-ist ein eigenes dunkles Look-and-Feel, 96 Factory-Presets (12 Grundtöne × 8
-Skalen), und der Bezeichnungsmodus schaltet die Noten- und Skalennamen zwischen
+ist ein eigenes dunkles Look-and-Feel, 120 Factory-Presets (12 Grundtöne × 10
+Skalen, darunter Pentatonik Dur/Moll), und der Bezeichnungsmodus schaltet die Noten- und Skalennamen zwischen
 Deutsch, International (b) und International (#) um. Sechs Richtungsmodi und
 die gelbe Step-Markierung machen die Traversal sichtbar.
 Der Standalone exportiert einen Zyklus als MIDI-Datei (deterministisch,
@@ -78,7 +78,7 @@ VST3-Ordner kopiert und von der DAW gescannt (siehe Download).
 ## Download
 
 Aktuelle Version: **v0.1.7** (`Heptachord-0.1.7-win.zip`, SHA-256
-`701BC61B645E92872F24128B3EA4582FCAB209A096C8C23CE5437C0AB5E1DEB4`;
+`D6AB8913C61ECB9329B2B68E08C4E70FAC632D2AAA4F5F73F88518C7C24FE2DF`;
 vollständiger Nachweis im `CHANGELOG.md`). Quellstand: Branch
 `release/v0.1.7-stable`.
 
@@ -89,7 +89,7 @@ Standardpfad `Common Files\VST3`; man kann aber beliebig navigieren.
 - `VST3/Heptachord.vst3` — in den VST3-Ordner der DAW kopieren
   (z. B. `C:\Program Files\Common Files\VST3`), dann einmal scannen lassen.
 - `Standalone/Heptachord.exe` — direkt startbar, keine Extra-DLLs nötig.
-- `presets/` — die 96 Factory-Presets; der Ordner bleibt neben den
+- `presets/` — die 120 Factory-Presets; der Ordner bleibt neben den
   Programmdateien liegen und wird von beiden Varianten gefunden.
 
 **Keine Signierung** (Entscheidung 48): Windows zeigt beim ersten Start des

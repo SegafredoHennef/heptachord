@@ -76,6 +76,14 @@ private:
     bool m_noteActive = false;
 };
 
+// MIDI-Pitch einer Stimme fuer einen Step (0 = THRU, 1..3 = H1..H3).
+// Die gemeinsame Rechenregel von Signalweg (planSlot) und Editor-Anzeige
+// (notedisplay, Features 2/3): Thru roh bzw. gesnappt, Harmonien ueber
+// baseGrad + Voice-Grad + Step-Offset im Grad-Raum der gewaehlten Skala.
+// inputNote wird auf 0...127 geklemmt.
+int voicePitchFor (const EngineSettings& settings, int voiceIndex,
+                   const StepSettings& step, int baseGrad, int inputNote) noexcept;
+
 // Wuerfel fuer die Step-Wahrscheinlichkeit: 0 % trifft nie, 100 % immer.
 // random01 muss in [0, 1) liegen.
 bool rollProbability (float percent, double random01) noexcept;

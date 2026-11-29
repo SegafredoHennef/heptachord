@@ -26,15 +26,27 @@ TEST_CASE ("Oktavperiodizitaet", "[scales]")
         REQUIRE (degreeToSemitone (degree + 7, Scale::Dur) == degreeToSemitone (degree, Scale::Dur) + 12);
 }
 
-TEST_CASE ("Acht Skalentabellen", "[scales]")
+TEST_CASE ("Zehn Skalentabellen", "[scales]")
 {
     REQUIRE (scaleTables().size() == kNumScales);
-    for (const auto& table : scaleTables())
+    for (int scaleIndex = 0; scaleIndex < kNumScales; ++scaleIndex)
     {
+        const auto scale = static_cast<Scale> (scaleIndex);
+        const auto& table = scaleTables()[static_cast<std::size_t> (scaleIndex)];
+        const int count = degreesPerOctave (scale);
+
+        // Gradbasis: 7 Stufen diatonisch, 5 pentatonisch (ADR 0011).
+        REQUIRE (count == (scaleIndex < static_cast<int> (Scale::PentatonikDur)
+                               ? kDegreesPerOctave : kPentatonicDegrees));
+
         REQUIRE (table.front() == 0);
-        for (std::size_t i = 1; i < table.size(); ++i)
-            REQUIRE (table[i] > table[i - 1]); // streng aufsteigend
-        REQUIRE (table.back() < 12);
+        for (int i = 1; i < count; ++i)
+            REQUIRE (table[static_cast<std::size_t> (i)] > table[static_cast<std::size_t> (i - 1)]); // streng aufsteigend
+        REQUIRE (table[static_cast<std::size_t> (count - 1)] < 12);
+
+        // Restplaetze der Pentatonik-Tabellen sind ungueltig.
+        for (int i = count; i < kDegreesPerOctave; ++i)
+            REQUIRE (table[static_cast<std::size_t> (i)] == -1);
     }
 }
 
@@ -89,6 +101,7 @@ TEST_CASE ("Jede Stimme bleibt in der Skala", "[scales][property]")
     {
         const auto scale = static_cast<Scale> (scaleIndex);
         const auto& table = scaleTable (scale);
+        const int count = degreesPerOctave (scale);
 
         for (int degree = -14; degree <= 14; ++degree)
         {
@@ -96,11 +109,71 @@ TEST_CASE ("Jede Stimme bleibt in der Skala", "[scales][property]")
             const int pitchClass = note % 12;
 
             bool inScale = false;
-            for (const int semitone : table)
-                if (pitchClass == semitone)
+            for (int i = 0; i < count; ++i)
+                if (pitchClass == table[static_cast<std::size_t> (i)])
                     inScale = true;
 
             REQUIRE (inScale);
         }
     }
+}
+
+// --- Pentatonik (T21/T22, Plan 3.5; ADR 0011) -------------------------------
+
+TEST_CASE ("T21: Pentatonik-Dur erzeugt Stimmen nur auf {0,2,4,7,9}", "[scales][pentatonic]")
+{
+    const int expected[kPentatonicDegrees] = { 0, 2, 4, 7, 9 };  // Dur ohne 4./7. Stufe
+    const auto& table = scaleTable (Scale::PentatonikDur);
+
+    REQUIRE (degreesPerOctave (Scale::PentatonikDur) == kPentatonicDegrees);
+    for (int i = 0; i < kPentatonicDegrees; ++i)
+        REQUIRE (table[static_cast<std::size_t> (i)] == expected[i]);
+
+    for (int degree = -14; degree <= 14; ++degree)
+    {
+        const int pitchClass = degreeToNote (0, degree, Scale::PentatonikDur) % 12;
+        bool allowed = false;
+        for (const int candidate : expected)
+            if (pitchClass == candidate)
+                allowed = true;
+        REQUIRE (allowed);
+    }
+}
+
+TEST_CASE ("T22: Pentatonik-Moll erzeugt Stimmen nur auf {0,3,5,7,10}", "[scales][pentatonic]")
+{
+    const int expected[kPentatonicDegrees] = { 0, 3, 5, 7, 10 };  // Moll ohne 2./6. Stufe
+    const auto& table = scaleTable (Scale::PentatonikMoll);
+
+    REQUIRE (degreesPerOctave (Scale::PentatonikMoll) == kPentatonicDegrees);
+    for (int i = 0; i < kPentatonicDegrees; ++i)
+        REQUIRE (table[static_cast<std::size_t> (i)] == expected[i]);
+
+    for (int degree = -14; degree <= 14; ++degree)
+    {
+        const int pitchClass = degreeToNote (0, degree, Scale::PentatonikMoll) % 12;
+        bool allowed = false;
+        for (const int candidate : expected)
+            if (pitchClass == candidate)
+                allowed = true;
+        REQUIRE (allowed);
+    }
+}
+
+TEST_CASE ("Pentatonik: Oktave ist fuenf Grade", "[scales][pentatonic]")
+{
+    // Grad-Raum mit n = 5 (ADR 0011): +5 Grade = +12 Halbtoene.
+    for (int degree = -14; degree <= 14; ++degree)
+    {
+        REQUIRE (degreeToSemitone (degree + 5, Scale::PentatonikDur)
+                 == degreeToSemitone (degree, Scale::PentatonikDur) + 12);
+        REQUIRE (degreeToSemitone (degree + 5, Scale::PentatonikMoll)
+                 == degreeToSemitone (degree, Scale::PentatonikMoll) + 12);
+    }
+
+    // Negative Grade zaehlen in die Gegenrichtung: -1 = eine Pentatonik-Stufe
+    // unter dem Grundton (C -> A bzw. C -> B).
+    REQUIRE (degreeToSemitone (-1, Scale::PentatonikDur) == -3);   // 9 - 12
+    REQUIRE (degreeToSemitone (-1, Scale::PentatonikMoll) == -2);  // 10 - 12
+    REQUIRE (degreeToSemitone (-5, Scale::PentatonikDur) == -12);
 }
