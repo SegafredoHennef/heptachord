@@ -5,16 +5,17 @@ Die Detailentscheidungen stehen im Log `docs/entscheidungen.md`.
 ## v0.1.8 (in Arbeit)
 
 - Zuschaltbares Metronom + 4-to-the-floor-Rhythmusgruppe (nur Standalone,
-  Entscheidung 129): drei Schalter in der GLOBAL-Titelzeile — **Klick** (jeder
-  Viertel, Akzent auf 1 und 3), **Kick** (Sine-Sweep 110→45 Hz, 70 ms),
-  **HiHat** (Open, Offbeats). Sync ab Transport-Start; generiert kein MIDI,
-  Export/Aufnahme/VST3-Bus bleiben unberührt (ADR 0001).
+  Entscheidung 129): vier Schalter in der GLOBAL-Titelzeile — **Klick** (jeder
+  Viertel, Akzent auf 1 und 3), **Kick** (Sine-Sweep 150→40 Hz + Sub-Bass
+  60 Hz + Transient-Click, 120 ms), **HiHat** (Open, Bandpass ~5.3 kHz,
+  150 ms) und **HiHat+** (Closed, 30 ms). Sync ab Transport-Start; generiert
+  kein MIDI, Export/Aufnahme/VST3-Bus bleiben unberührt (ADR 0001).
 - UI: Zyklus-Export und Live-Aufnahme in der Steps-Titelzeile optisch getrennt
   (Entscheidung 128): `DRAG REC` nach rechts hinter `SPEICHERN`, 1px-Trennlinie,
   Statuslabel mit Präfix `AUFNAHME · `, Tooltip-Präfixe `Zyklus-Export:` /
   `Live-Aufnahme:` an allen Export- und Recorder-Buttons.
 - Release-Artefakt: `Heptachord-0.1.7-win.zip` (CMake VERSION 0.1.7),
-  SHA256 `500F65FF70F1402A38726CB6B4AA6E6BF8842B77AD75FAA79D948AF55DC8C2AA`,
+  SHA256 `31051C459C5905A033011AC547A2BE4B8E027571BABD83434A949545054CB239`,
   126 Dateien, 120 Factory-Presets (keine `sh_*`), EXE byte-identisch mit Build.
 - +24 Factory-Presets (12 Grundtöne × 2), gesamt 120; eigene `p`-Reihe
   (p01–p24), bestehende 96 Dateinamen unverändert.

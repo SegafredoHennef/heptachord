@@ -7,15 +7,16 @@
 namespace heptachord
 {
 
-// Zuschaltbare Rhythmus-Elemente fuer den Standalone (Entscheidung 129).
+// Zuschaltbare Rhythmus-Elemente fuer den Standalone (Entscheidungen 129/130).
 // Reine DSP-Schicht ohne JUCE (ADR 0007): Die Elemente werden additiv in den
 // Ausgabepuffer gemischt, erzeugen aber kein MIDI - Export und Aufnahme
 // bleiben unberuehrt, und der VST3-Bus bleibt still (ADR 0001).
 struct MetronomeSettings
 {
-    bool click = false;  // Klick auf jeden Viertel, Akzent auf 1 und 3
-    bool kick = false;   // Sine-Kick auf jeden Viertel (4-to-the-floor)
-    bool hihat = false;  // Open HiHat auf den Offbeats
+    bool click = false;         // Klick auf jeden Viertel, Akzent auf 1 und 3
+    bool kick = false;          // Sine-Kick (4-to-the-floor)
+    bool hihat = false;         // Open HiHat auf den Offbeats
+    bool hihatClosed = false;   // Closed HiHat (kuerzer, leichter)
 };
 
 class Metronome
@@ -33,14 +34,16 @@ private:
     struct Voice
     {
         bool active = false;
-        int age = 0;         // abgespielte Samples seit dem Trigger
-        int length = 0;      // geplante Laenge in Samples
-        double phase = 0.0;  // Oszillatorphase (Klick und Kick)
-        float gain = 0.0f;   // Startpegel
-        float lowpass = 0.0f; // HiHat: einpoliges Tiefpassglied
+        int age = 0;              // abgespielte Samples seit dem Trigger
+        int length = 0;           // geplante Laenge in Samples
+        double phase = 0.0;       // Oszillatorphase (Klick, Kick, Sub-Bass)
+        double subPhase = 0.0;    // Sub-Bass-Phase (Kick)
+        float gain = 0.0f;        // Startpegel
+        float lowpass = 0.0f;     // HiHat: einpoliges Tiefpassglied
+        int element = 0;          // 0=Klick, 1=Kick, 2=HiHat-Open, 3=HiHat-Closed
     };
 
-    Voice m_voices[3];
+    Voice m_voices[4];
     std::uint32_t m_noise = 0x2545F491u;  // fester Startwert der Rauschquelle
 };
 

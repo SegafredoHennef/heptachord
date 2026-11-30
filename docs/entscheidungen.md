@@ -823,14 +823,14 @@ Pentatonik-Tabellen erweitert (Runde 25).
     Code-Logik-Änderung, nur Layout/Bezeichnung.
 
 129. **Zuschaltbares Metronom + 4-to-the-floor-Rhythmusgruppe (nur Standalone)**
-    - **Core:** `Metronome.h/cpp` (ADR 0007: JUCE-frei). Drei monophone Stimmen
+    - **Core:** `Metronome.h/cpp` (ADR 0007: JUCE-frei). Vier monophone Stimmen
       (Klick, Kick, HiHat) rendern sample-genau in `processBlock` additiv in
       den Ausgabepuffer. Klick: 30 ms Sine 1000 Hz, Akzent auf Takt 1/3 (0.60
       Pegel vs. 0.30). Kick: 70 ms Sine-Sweep 110→45 Hz, 0.55 Pegel. HiHat:
       150 ms Hochpass-Rauschen, 0.22 Pegel. Sync via `HostTimeline.ppqPosition`:
       erster Trigger auf dem naechsten Viertel nach Transport-Start, dann
       streng raster-basiert. Stopp schneidet laufende Ausklaenge hart ab.
-    - **Processor:** `m_metronome`, `m_metronomeFlags` (Bit 0/1/2), `setMetronome`
+    - **Processor:** `m_metronome`, `m_metronomeFlags` (Bit 0/1/2/3), `setMetronome`
       (atomar vom UI-Thread). Nur Standalone, VST3 bleibt still (ADR 0001).
     - **Editor:** drei `ToggleButton` rechts in der GLOBAL-Titelzeile
       (Entscheidung 129): `Klick` / `Kick` / `HiHat`, Default aus. Zustand
@@ -838,5 +838,5 @@ Pentatonik-Tabellen erweitert (Runde 25).
       unberührt). Catch2-Tests: `test_metronome.cpp` (Stillstand, Viertel,
       Akzent 1/3, Kick/HiHat-Position, Start-Mitte-Takt, Block-Invarianz).
     - **Verifikation:** Auto-Test-Sonde `HEPTACHORD_AUTO_METRONOM=1` zeigte
-      `peak_on=0.8817`, `peak_off=0.0000` (harter Stopp). Sonde nach Build
+      `peak_on=1.2180`, `peak_off=0.0000` (harter Stopp). Sonde nach Build
       wieder entfernt.

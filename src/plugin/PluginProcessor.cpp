@@ -361,7 +361,8 @@ void Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer
             const auto flags = m_metronomeFlags.load (std::memory_order_relaxed);
             const MetronomeSettings metronomeSettings { (flags & 1u) != 0u,
                                                         (flags & 2u) != 0u,
-                                                        (flags & 4u) != 0u };
+                                                        (flags & 4u) != 0u,
+                                                        (flags & 8u) != 0u };
             const int channelCount = juce::jmin (2, buffer.getNumChannels());
 
             if (channelCount > 0)
@@ -417,11 +418,12 @@ void Processor::toggleStandaloneTransport() noexcept
     m_standalonePlaying.store (! isStandalonePlaying(), std::memory_order_relaxed);
 }
 
-void Processor::setMetronome (bool click, bool kick, bool hihat) noexcept
+void Processor::setMetronome (bool click, bool kick, bool hihat, bool hihatClosed) noexcept
 {
     const auto flags = static_cast<std::uint8_t> ((click ? 1u : 0u)
                                                  | (kick ? 2u : 0u)
-                                                 | (hihat ? 4u : 0u));
+                                                 | (hihat ? 4u : 0u)
+                                                 | (hihatClosed ? 8u : 0u));
     m_metronomeFlags.store (flags, std::memory_order_relaxed);
 }
 

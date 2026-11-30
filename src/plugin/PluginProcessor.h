@@ -70,7 +70,8 @@ public:
 
     // Zuschaltbare Metronom-Elemente (nur Standalone, Entscheidung 129).
     // Reine Laufzeit-Zustaende: kein Parameter, kein Preset, kein MIDI.
-    void setMetronome (bool click, bool kick, bool hihat) noexcept;
+    // Bit 0 = Klick, Bit 1 = Kick, Bit 2 = HiHat-Open, Bit 3 = HiHat-Closed.
+    void setMetronome (bool click, bool kick, bool hihat, bool hihatClosed) noexcept;
 
     // MIDI-Clock-Anzeige fuer den Editor (Entscheidung 79).
     bool clockActive() const noexcept;

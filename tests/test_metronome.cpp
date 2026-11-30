@@ -52,8 +52,8 @@ double energy (const std::vector<float>& buffer, int from, int to)
 TEST_CASE ("Metronom bleibt still ohne Transport oder ohne Schalter", "[metronom]")
 {
     Metronome metronome;
-    const MetronomeSettings all { true, true, true };
-    const MetronomeSettings none { false, false, false };
+    const MetronomeSettings all { true, true, true, true };
+    const MetronomeSettings none { false, false, false, false };
 
     const auto stopped = renderBlock (metronome, 0.0, false, 48000, all);
     REQUIRE (energy (stopped, 0, 48000) == 0.0);
@@ -168,4 +168,27 @@ TEST_CASE ("Trigger und Energie haengen nicht von der Blockgroesse ab", "[metron
 
         REQUIRE (std::abs (singleEnergy - splitEnergy) <= singleEnergy * 0.02);
     }
+}
+
+TEST_CASE ("Closed HiHat ist kuerzer als Open HiHat", "[metronom]")
+{
+    MetronomeSettings openSettings;
+    openSettings.hihat = true;
+
+    Metronome openMetronome;
+    const auto open = renderBlock (openMetronome, 0.0, true, 48000, openSettings);
+
+    MetronomeSettings closedSettings;
+    closedSettings.hihatClosed = true;
+
+    Metronome closedMetronome;
+    const auto closed = renderBlock (closedMetronome, 0.0, true, 48000, closedSettings);
+
+    // Open HiHat klingt laenger (150 ms vs 30 ms).
+    const double openEnergy = energy (open, 12000, 20000);
+    const double closedEnergy = energy (closed, 12000, 20000);
+
+    REQUIRE (openEnergy > closedEnergy);
+    // Closed HiHat ist nach 30 ms (1440 Samples) still.
+    REQUIRE (energy (closed, 1440 + 12000, 1440 + 12000 + 500) == 0.0);
 }

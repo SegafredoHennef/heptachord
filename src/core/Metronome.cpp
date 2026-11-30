@@ -9,30 +9,38 @@ namespace
 {
 constexpr int kClick = 0;
 constexpr int kKick = 1;
-constexpr int kHiHat = 2;
+constexpr int kHiHatOpen = 2;
+constexpr int kHiHatClosed = 3;
 
 constexpr double kTwoPi = 6.28318530717958647692;
 
-// Klick: 30 ms Sine, normal leiser als der Akzent (Takte 1 und 3 in 4/4).
+// --- Klick (Metronom) --------------------------------------------------------
 constexpr double kClickSeconds = 0.030;
 constexpr double kClickHz = 1000.0;
 constexpr float kClickNormal = 0.30f;
 constexpr float kClickAccent = 0.60f;
 
-// Kick: 70 ms Sine-Sweep von 110 Hz auf 45 Hz.
-constexpr double kKickSeconds = 0.070;
-constexpr double kKickHzStart = 110.0;
-constexpr double kKickHzEnd = 45.0;
-constexpr double kKickSweepSeconds = 0.018;
-constexpr float kKickGain = 0.55f;
+// --- Kick (4-to-the-floor, elektronisch-realistisch) -------------------------
+constexpr double kKickSeconds = 0.120;
+constexpr double kKickPitchStart = 150.0;
+constexpr double kKickPitchEnd = 40.0;
+constexpr double kKickPitchTau = 0.020;
+constexpr double kKickBodyTau = 0.030;
+constexpr double kKickSubHz = 60.0;
+constexpr double kKickSubTau = 0.120;
+constexpr double kKickClickSeconds = 0.005;
+constexpr float kKickBodyGain = 0.50f;
+constexpr float kKickSubGain = 0.35f;
+constexpr float kKickClickGain = 0.25f;
 
-// HiHat: 150 ms Rauschen; das einpolige Tiefpassglied wird vom Rauschen
-// abgezogen (Hochpass), damit das Rauschen offen und dumpflos klingt.
-constexpr double kHiHatSeconds = 0.150;
-constexpr float kHiHatGain = 0.22f;
-constexpr float kLowpassCoefficient = 0.2f;  // Grenzfrequenz ca. 1,6 kHz
+// --- HiHat (Open / Closed) ---------------------------------------------------
+constexpr double kHiHatOpenSeconds = 0.150;
+constexpr double kHiHatClosedSeconds = 0.030;
+constexpr float kHiHatOpenGain = 0.22f;
+constexpr float kHiHatClosedGain = 0.18f;
+constexpr float kHiHatLowpassCoeff = 0.5f;      // Hochpass ~5.3 kHz
+constexpr double kHiHatAttackSeconds = 0.002;
 
-// Gemeinsamer Ausklang: sauber auf Null, damit kein Klick am Ende entsteht.
 double envelope (int age, int length) noexcept
 {
     if (length <= 0)
@@ -41,7 +49,6 @@ double envelope (int age, int length) noexcept
     return std::exp (-5.0 * static_cast<double> (age) / static_cast<double> (length));
 }
 
-// Akzent auf den Taekten 1 und 3 (Viertel-Zaehlung ab ppq 0, 4/4).
 bool isAccent (double ppq) noexcept
 {
     const auto beat = static_cast<long long> (std::llround (ppq));
@@ -56,11 +63,10 @@ void Metronome::render (float* const* channels, int channelCount, int numSamples
     if (channels == nullptr || channelCount <= 0 || numSamples <= 0)
         return;
 
-    const bool enabled[3] = { settings.click, settings.kick, settings.hihat };
+    const bool enabled[4] = { settings.click, settings.kick, settings.hihat, settings.hihatClosed };
 
-    // Ohne laufenden Transport oder mit allen Schaltern aus ist es still;
-    // laufende Ausklaenge werden hart abgeschnitten.
-    if (! timeline.isPlaying || (! enabled[kClick] && ! enabled[kKick] && ! enabled[kHiHat]))
+    if (! timeline.isPlaying || (! enabled[kClick] && ! enabled[kKick] &&
+                                 ! enabled[kHiHatOpen] && ! enabled[kHiHatClosed]))
     {
         for (auto& voice : m_voices)
             voice.active = false;
@@ -74,14 +80,11 @@ void Metronome::render (float* const* channels, int channelCount, int numSamples
     const double ppq0 = timeline.ppqPosition;
     const double eps = 1e-9;
 
-    // Gitter: Klick und Kick auf den Vierteln, HiHat auf den Offbeats (0.5).
-    // Der erste Trigger liegt auf dem naechsten Gitterpunkt ab ppq0; bei ppq0
-    // auf einem Gitterpunkt selbst ist das der Sample 0 (Transport-Start).
-    const double phase[3] = { 0.0, 0.0, 0.5 };
-    double triggerPpq[3];
-    double triggerSample[3];
+    const double phase[4] = { 0.0, 0.0, 0.5, 0.5 };
+    double triggerPpq[4];
+    double triggerSample[4];
 
-    for (int element = 0; element < 3; ++element)
+    for (int element = 0; element < 4; ++element)
     {
         triggerPpq[element] = std::ceil (ppq0 - phase[element] - eps) + phase[element];
         triggerSample[element] = (triggerPpq[element] - ppq0) * samplesPerQuarter;
@@ -93,7 +96,9 @@ void Metronome::render (float* const* channels, int channelCount, int numSamples
         voice.active = true;
         voice.age = 0;
         voice.phase = 0.0;
+        voice.subPhase = 0.0;
         voice.lowpass = 0.0f;
+        voice.element = element;
         voice.length = 1;
 
         switch (element)
@@ -104,18 +109,21 @@ void Metronome::render (float* const* channels, int channelCount, int numSamples
                 break;
             case kKick:
                 voice.length = static_cast<int> (kKickSeconds * sampleRate);
-                voice.gain = kKickGain;
+                voice.gain = 1.0f;
+                break;
+            case kHiHatOpen:
+                voice.length = static_cast<int> (kHiHatOpenSeconds * sampleRate);
+                voice.gain = kHiHatOpenGain;
                 break;
             default:
-                voice.length = static_cast<int> (kHiHatSeconds * sampleRate);
-                voice.gain = kHiHatGain;
+                voice.length = static_cast<int> (kHiHatClosedSeconds * sampleRate);
+                voice.gain = kHiHatClosedGain;
                 break;
         }
 
         voice.length = std::max (voice.length, 1);
     };
 
-    // Erzeugt das naechste Sample der Stimme und laesst sie altern.
     const auto advance = [&] (int element) noexcept -> float
     {
         auto& voice = m_voices[element];
@@ -123,46 +131,89 @@ void Metronome::render (float* const* channels, int channelCount, int numSamples
         if (! voice.active)
             return 0.0f;
 
-        float value = 0.0f;
+        float output = 0.0f;
 
-        if (element == kHiHat)
+        if (element == kHiHatOpen || element == kHiHatClosed)
         {
             m_noise = m_noise * 1664525u + 1013904223u;
             const float white = static_cast<float> (static_cast<int> (m_noise >> 16)) / 32768.0f - 1.0f;
-            voice.lowpass += kLowpassCoefficient * (white - voice.lowpass);
-            value = white - voice.lowpass;
-        }
-        else
-        {
-            double hz = kClickHz;
 
-            if (element == kKick)
+            voice.lowpass += kHiHatLowpassCoeff * (white - voice.lowpass);
+            const float hp = white - voice.lowpass;
+
+            const double attackSamples = kHiHatAttackSeconds * sampleRate;
+            double ampEnv = 1.0;
+
+            if (static_cast<double> (voice.age) < attackSamples)
+                ampEnv = static_cast<double> (voice.age) / attackSamples;
+            else
             {
-                const double t = static_cast<double> (voice.age) / sampleRate;
-                hz = kKickHzEnd + (kKickHzStart - kKickHzEnd) * std::exp (-t / kKickSweepSeconds);
+                const int decayLength = voice.length - static_cast<int> (attackSamples);
+                const int decayAge = voice.age - static_cast<int> (attackSamples);
+                ampEnv = std::exp (-5.0 * static_cast<double> (decayAge) / static_cast<double> (std::max (decayLength, 1)));
             }
 
-            voice.phase += kTwoPi * hz / sampleRate;
+            output = voice.gain * hp * static_cast<float> (ampEnv);
+        }
+        else if (element == kKick)
+        {
+            const double t = static_cast<double> (voice.age) / sampleRate;
 
+            // Pitch-Envelope: schneller Sweep 150 -> 40 Hz.
+            const double freq = kKickPitchEnd + (kKickPitchStart - kKickPitchEnd)
+                              * std::exp (-t / kKickPitchTau);
+
+            voice.phase += kTwoPi * freq / sampleRate;
             if (voice.phase >= kTwoPi)
                 voice.phase -= kTwoPi;
 
-            value = static_cast<float> (std::sin (voice.phase));
-        }
+            // Body: Sine mit exponentiellem Decay.
+            const double bodyEnv = std::exp (-t / kKickBodyTau);
+            const float body = static_cast<float> (std::sin (voice.phase)) * static_cast<float> (bodyEnv);
 
-        const float result = voice.gain * static_cast<float> (envelope (voice.age, voice.length)) * value;
+            // Sub-Bass: 60 Hz Sine mit laengerem Decay.
+            voice.subPhase += kTwoPi * kKickSubHz / sampleRate;
+            if (voice.subPhase >= kTwoPi)
+                voice.subPhase -= kTwoPi;
+
+            const double subEnv = std::exp (-t / kKickSubTau);
+            const float sub = static_cast<float> (std::sin (voice.subPhase)) * static_cast<float> (subEnv);
+
+            // Transient-Click: Rauschen-Burst fuer die ersten 5 ms.
+            float click = 0.0f;
+
+            if (static_cast<double> (voice.age) < kKickClickSeconds * sampleRate)
+            {
+                m_noise = m_noise * 1664525u + 1013904223u;
+                const float white = static_cast<float> (static_cast<int> (m_noise >> 16)) / 32768.0f - 1.0f;
+                const double clickEnv = 1.0 - static_cast<double> (voice.age) / (kKickClickSeconds * sampleRate);
+                click = white * static_cast<float> (clickEnv);
+            }
+
+            output = kKickBodyGain * body + kKickSubGain * sub + kKickClickGain * click;
+        }
+        else
+        {
+            // Klick: Sine 1000 Hz, 30 ms.
+            voice.phase += kTwoPi * kClickHz / sampleRate;
+            if (voice.phase >= kTwoPi)
+                voice.phase -= kTwoPi;
+
+            const double env = envelope (voice.age, voice.length);
+            output = voice.gain * static_cast<float> (std::sin (voice.phase)) * static_cast<float> (env);
+        }
 
         ++voice.age;
 
         if (voice.age >= voice.length)
             voice.active = false;
 
-        return result;
+        return output;
     };
 
     for (int i = 0; i < numSamples; ++i)
     {
-        for (int element = 0; element < 3; ++element)
+        for (int element = 0; element < 4; ++element)
         {
             if (! enabled[element])
                 continue;
@@ -177,7 +228,7 @@ void Metronome::render (float* const* channels, int channelCount, int numSamples
 
         float mixed = 0.0f;
 
-        for (int element = 0; element < 3; ++element)
+        for (int element = 0; element < 4; ++element)
             mixed += advance (element);
 
         if (mixed != 0.0f)

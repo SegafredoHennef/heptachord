@@ -307,16 +307,19 @@ Editor::Editor (Processor& processorToEdit)
             {
                 processor.setMetronome (metronomeClickButton.getToggleState(),
                                         metronomeKickButton.getToggleState(),
-                                        metronomeHiHatButton.getToggleState());
+                                        metronomeHiHatButton.getToggleState(),
+                                        metronomeHiHatClosedButton.getToggleState());
             };
         };
 
         metronomeClickButton.setTooltip ("Metronom: Klick auf jeden Viertel, Akzent auf 1 und 3 (laeuft nur mit dem Transport)");
         metronomeKickButton.setTooltip ("Rhythmus: Sine-Kick auf jeden Viertel, 4-to-the-floor (laeuft nur mit dem Transport)");
         metronomeHiHatButton.setTooltip ("Rhythmus: Open HiHat auf den Offbeats (laeuft nur mit dem Transport)");
+        metronomeHiHatClosedButton.setTooltip ("Rhythmus: Closed HiHat auf den Offbeats, kurz und leicht (laeuft nur mit dem Transport)");
         connectMetronomeToggle (metronomeClickButton);
         connectMetronomeToggle (metronomeKickButton);
         connectMetronomeToggle (metronomeHiHatButton);
+        connectMetronomeToggle (metronomeHiHatClosedButton);
 
         instrumentBox = combos.add (new juce::ComboBox());
         instrumentBox->setJustificationType (juce::Justification::centredLeft);
@@ -1880,6 +1883,7 @@ void Editor::layoutGlobal (juce::Rectangle<int> area)
     if (standalone)
     {
         constexpr int width = 56;
+        metronomeHiHatClosedButton.setBounds (titleRow.removeFromRight (width));
         metronomeHiHatButton.setBounds (titleRow.removeFromRight (width));
         metronomeKickButton.setBounds (titleRow.removeFromRight (width));
         metronomeClickButton.setBounds (titleRow.removeFromRight (width));

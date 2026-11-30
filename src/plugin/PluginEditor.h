@@ -263,10 +263,11 @@ private:
     juce::Label recordingStatusLabel;
     juce::ComboBox* recordingTargetBox = nullptr;
     // Metronom-Elemente in der GLOBAL-Titelzeile (nur Standalone,
-    // Entscheidung 129): Klick, 4-to-the-floor Kick, Open HiHat.
+    // Entscheidung 129): Klick, 4-to-the-floor Kick, Open HiHat, Closed HiHat.
     juce::ToggleButton metronomeClickButton { "Klick" };
     juce::ToggleButton metronomeKickButton { "Kick" };
     juce::ToggleButton metronomeHiHatButton { "HiHat" };
+    juce::ToggleButton metronomeHiHatClosedButton { "HiHat+" };
     juce::ComboBox* instrumentBox = nullptr;
     juce::TextButton loadButton { "LADEN..." };
     juce::TextButton editButton { "EDITOR" };
