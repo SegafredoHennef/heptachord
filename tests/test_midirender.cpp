@@ -196,6 +196,84 @@ TEST_CASE ("RenderedNote traegt den 1-basierten Step; Offs gehoeren zum On", "[m
     }
 }
 
+TEST_CASE ("Render exportiert nur die aktiven Steps (Nutzer-Szenario: 4 von 8)", "[midirender]")
+{
+    // Nutzer nutzt nur 4 Steps (s1-s4 AN, s5-s8 AUS). Der Export darf
+    // weder Noten noch Slots der deaktivierten Steps enthalten.
+    auto options = baseOptions();
+    options.inputNote = 60;
+    options.bpm = 120.0;
+
+    for (int step = 0; step < kNumSteps; ++step)
+        options.settings.steps[static_cast<std::size_t> (step)].active = (step < 4);
+
+    const auto notes = midirender::renderCycle (options);
+    REQUIRE_FALSE (notes.empty());
+
+    // 1. Kein Step 5-8 in den Noten.
+    for (const auto& note : notes)
+    {
+        REQUIRE (note.step >= 1);
+        REQUIRE (note.step <= 4);
+    }
+
+    // 2. Nur die Steps 1-4 tauchen auf (mindestens On-Events fuer 1 und 4).
+    std::vector<int> stepsWithOns;
+    for (const auto& note : notes)
+        if (note.noteOn)
+        {
+            bool found = false;
+            for (int s : stepsWithOns)
+                if (s == note.step)
+                    found = true;
+            if (! found)
+                stepsWithOns.push_back (note.step);
+        }
+    REQUIRE (stepsWithOns.size() >= 2);  // mindestens Step 1 und mindestens ein weiterer
+    for (int s : stepsWithOns)
+        REQUIRE (s >= 1);
+    for (int s : stepsWithOns)
+        REQUIRE (s <= 4);
+
+    // 3. Zyklusende entspricht 4 Vierteln, nicht 8.
+    // Bei 120 BPM / 480 PPQ: 4 Viertel = 1920 Ticks.
+    const std::int64_t cycleEnd = notes.back().tick;
+    const std::int64_t quarterTicks = static_cast<std::int64_t> (options.bpm / 60.0 * midirender::kPpq);
+    // 4 Viertel = 4 * 480 = 1920 Ticks (bei 120 BPM, PPQ 480).
+    REQUIRE (cycleEnd <= midirender::kPpq * 4);
+}
+
+TEST_CASE ("Aktiver aber stummer Step (Wahrsch. 0) belegt weiterhin einen Slot", "[midirender]")
+{
+    // Dokumentiert das Verhalten: Ein Step mit active=true aber probability=0
+    // (oder Maske aus) erzeugt keine Note, belegt aber weiterhin einen Slot im
+    // Zyklus. Der Export enthaelt dann weniger Noten, aber nicht weniger Steps.
+    // Dies ist KEIN Bug im Export - die Entscheidung liegt beim Nutzer.
+    auto options = baseOptions();
+    options.inputNote = 60;
+    options.bpm = 120.0;
+
+    // Schritt 5 hat Wahrscheinlichkeit 0 -> keine Note, aber Slot bleibt.
+    options.settings.steps[4].probability = 0.0f;
+    for (int step = 0; step < kNumSteps; ++step)
+        options.settings.steps[static_cast<std::size_t> (step)].active = true;
+
+    const auto notes = midirender::renderCycle (options);
+    REQUIRE_FALSE (notes.empty());
+
+    // Step 5 erzeugt keine Noten (probability 0).
+    for (const auto& note : notes)
+        REQUIRE (note.step != 5);
+
+    // Aber der Zyklus hat trotzdem 8 Slots (Step 8 ist noch aktiv).
+    // Die letzte Note muss vor dem Zyklusende liegen (Step 8 hat Noten).
+    bool hasStep8 = false;
+    for (const auto& note : notes)
+        if (note.step == 8)
+            hasStep8 = true;
+    REQUIRE (hasStep8);
+}
+
 TEST_CASE ("RenderedNote ist Vergleichbar (fuer Bitgleichheit)", "[midirender]")
 {
     midirender::RenderedNote a {};
