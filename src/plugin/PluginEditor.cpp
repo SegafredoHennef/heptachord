@@ -111,13 +111,20 @@ juce::String voiceId (int index, const char* suffix)
 
 // Bezeichnungsmodus (Decision 83): baut die Items einer Combo aus
 // Anzeige-Labels neu auf und erhaelt die Auswahl (Indices bleiben stabil).
+// fallbackIndex wird benutzt, wenn die Combo noch nichts ausgewählt hat - das ist beim
+// ersten Aufbau der Fall, weil der ComboBoxAttachment die Auswahl setzt, bevor
+// ueberhaupt Items existieren (Entscheidung 124).
 void refreshChoiceItems (juce::ComboBox* box, int count,
-                         const std::function<juce::String (int)>& labelFor)
+                         const std::function<juce::String (int)>& labelFor,
+                         int fallbackIndex = -1)
 {
     if (box == nullptr)
         return;
 
-    const int selected = box->getSelectedItemIndex();
+    int selected = box->getSelectedItemIndex();
+    if (selected < 0)
+        selected = fallbackIndex;
+
     box->clear (juce::dontSendNotification);
 
     for (int i = 0; i < count; ++i)
@@ -714,6 +721,13 @@ void Editor::buildControls()
 
         column.active = &addToggle (stepId (index, "active"), "AN");
         column.mode = &addChoice (stepId (index, "mode"), "");
+
+        // Step-Modus befuellen: der ComboBoxParameterAttachment erzeugt keine
+        // Items, ohne sie waere Play/Hold/Rest/Ratchet nicht waehlbar.
+        for (int i = 0; i < 4; ++i)
+            column.mode->addItem (juce::String (params::kChoices39[i]), i + 1);
+        column.mode->setSelectedItemIndex (parameterChoiceIndex (stepId (index, "mode")),
+                                           juce::dontSendNotification);
         column.offset = &addKnob (stepId (index, "offset"), "Offset");
         column.velocity = &addKnob (stepId (index, "velocity"), "Velocity");
         column.probability = &addKnob (stepId (index, "probability"), "Wahrsch.");
@@ -1310,6 +1324,16 @@ int Editor::currentNameMode() const
     return juce::roundToInt (parameter->convertFrom0to1 (parameter->getValue()));
 }
 
+int Editor::parameterChoiceIndex (const juce::String& parameterId) const
+{
+    auto* parameter = processor.apvts.getParameter (parameterId);
+
+    if (parameter == nullptr)
+        return 0;
+
+    return juce::roundToInt (parameter->convertFrom0to1 (parameter->getValue()));
+}
+
 juce::String Editor::presetDisplayName (const Preset& preset) const
 {
     // Zusatz-Presets aus anderen Quellen tragen einen eigenen, vom Autor
@@ -1362,10 +1386,12 @@ void Editor::refreshNameLabels()
     const int mode = currentNameMode();
 
     refreshChoiceItems (rootBox, notenames::kNumRoots, [mode] (int i)
-                        { return juce::String (notenames::rootDisplayLabel (i, mode)); });
+                        { return juce::String (notenames::rootDisplayLabel (i, mode)); },
+                        parameterChoiceIndex ("root"));
 
     refreshChoiceItems (scaleBox, notenames::kNumScales, [mode] (int i)
-                        { return juce::String (notenames::scaleDisplayLabel (i, mode)); });
+                        { return juce::String (notenames::scaleDisplayLabel (i, mode)); },
+                        parameterChoiceIndex ("scale"));
 
     rebuildPresetItems();
 }
@@ -1463,22 +1489,80 @@ void Editor::paintPianoRoll (juce::Graphics& g)
         return n;
     };
 
+    // Klaviatur-Optik (Entscheidung 123): helle weisse Tasten mit vertikalem
+    // Verlauf, dunkle schwarze Tasten mit hartem Schatten nach rechts/unten und
+    // heller Glanzkante oben. Aktive Tasten sind gelb und 2 px eingesenkt.
+    // Proportionen: schwarz 58 % Breite / 62 % Hoehe der weissen Taste, 1 px Fuge.
+    const juce::Colour whiteTop = HeptachordLookAndFeel::text();
+    const juce::Colour whiteBottom = whiteTop.darker (0.20f);
+    const juce::Colour blackTop = HeptachordLookAndFeel::panelRaised().darker (0.30f);
+    const juce::Colour blackBottom = HeptachordLookAndFeel::background().darker (0.45f);
+    const juce::Colour activeTop = HeptachordLookAndFeel::highlightYellow();
+    const juce::Colour activeBottom = activeTop.darker (0.28f);
+    const juce::Colour keyEdge = HeptachordLookAndFeel::background().darker (0.30f);
+
     const auto drawKey = [&] (int pitch, juce::Rectangle<int> bounds, bool black)
     {
         const bool isActive = activeKeys[static_cast<std::size_t> (pitch)];
-        g.setColour (isActive ? HeptachordLookAndFeel::highlightYellow()
-                              : black ? HeptachordLookAndFeel::background().brighter (0.08f)
-                                      : HeptachordLookAndFeel::panelRaised());
-        g.fillRect (bounds.reduced (1));
-        g.setColour (HeptachordLookAndFeel::line());
-        g.drawRect (bounds.reduced (1), 1);
+        const int pc = pitch % 12;
 
-        // Auch schwarze Tasten tragen das Pitch-Token (Entscheidung 117).
+        auto body = bounds.toFloat();
+        if (isActive)
+            body = body.withHeight (body.getHeight() - 2.0f).translated (0.0f, 2.0f);
+
+        if (black)
+        {
+            g.setColour (juce::Colours::black.withAlpha (0.5f));
+            g.fillRect (body.translated (2.0f, 2.0f).reduced (0.5f));
+        }
+
+        // JUCE 9.0.5 hat keinen LinearGradient - zweifarbiger vertikaler
+        // Verlauf als ColourGradient (isRadial = false).
+        const juce::Colour topColour = isActive ? activeTop : (black ? blackTop : whiteTop);
+        const juce::Colour bottomColour = isActive ? activeBottom : (black ? blackBottom : whiteBottom);
+        const juce::ColourGradient shade (
+            topColour, body.getX(), body.getY(),
+            bottomColour, body.getX(), body.getBottom(),
+            false);
+
+        g.setGradientFill (shade);
+        g.fillRect (body.reduced (0.5f));
+
+        g.setColour (keyEdge);
+        g.drawRect (body.reduced (0.5f), 1);
+
+        if (black)
+        {
+            g.setColour (juce::Colours::white.withAlpha (isActive ? 0.35f : 0.14f));
+            g.drawHorizontalLine (static_cast<int> (body.getY()) + 1,
+                                  body.getX() + 1.0f, body.getRight() - 1.0f);
+        }
+        else if (pc == 0)
+        {
+            // Duenne Oktavgrenze zu Beginn jeder Oktave (Entscheidung 123).
+            g.setColour (HeptachordLookAndFeel::muted().withAlpha (0.6f));
+            g.drawVerticalLine (static_cast<int> (body.getX()),
+                                body.getY(), body.getBottom());
+        }
+
+        // Schriftfarbe folgt der Tastenfarbe (Entscheidung 123): dunkel auf
+        // weissen, hell auf schwarzen Tasten; schwarze mit 7 pt.
         g.setColour (isActive ? HeptachordLookAndFeel::background()
-                              : HeptachordLookAndFeel::muted());
-        g.setFont (juce::FontOptions (8.0f));
-        g.drawText (juce::String (notenames::noteToken (pitch, nameMode)),
-                    bounds, juce::Justification::centred);
+                              : black ? HeptachordLookAndFeel::text()
+                                      : HeptachordLookAndFeel::background().darker (0.15f));
+
+        // C traegt die Oktavnummer (C4), die uebrigen Tasten nur den Tonnamen.
+        const juce::String label = pc == 0
+            ? juce::String (notenames::noteToken (pitch, nameMode))
+            : juce::String (notenames::rootDisplayLabel (pc, nameMode));
+
+        g.setFont (pc == 0 ? juce::FontOptions (black ? 7.0f : 8.0f, juce::Font::bold)
+                           : juce::FontOptions (black ? 7.0f : 8.0f));
+
+        const juce::Rectangle<int> labelArea = black
+            ? body.toNearestInt()
+            : body.toNearestInt().withHeight (15).withY (body.toNearestInt().getBottom() - 16);
+        g.drawText (label, labelArea, juce::Justification::centred);
     };
 
     // Erst die weissen Tasten in voller Breite, dann die schmalen,
@@ -1494,8 +1578,8 @@ void Editor::paintPianoRoll (juce::Graphics& g)
         drawKey (pitch, { x0, keysArea.getY(), x1 - x0, keysArea.getHeight() }, false);
     }
 
-    const int blackWidth = std::max (6, static_cast<int> (std::round (whiteWidth * 0.6)));
-    const int blackHeight = keysArea.getHeight() * 3 / 5;
+    const int blackWidth = std::max (6, static_cast<int> (std::round (whiteWidth * 0.58)));
+    const int blackHeight = keysArea.getHeight() * 62 / 100;
     for (int pitch = range.lowest; pitch <= range.highest; ++pitch)
     {
         if (! isBlack (pitch))

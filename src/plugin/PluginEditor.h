@@ -108,6 +108,11 @@ private:
     juce::String presetDisplayName (const Preset& preset) const;
     void rebuildPresetItems();
     void refreshNameLabels();
+
+    // Aktuell gewaehlter Index eines Choice-Parameters (0-basiert). Noetig,
+    // weil der ComboBoxParameterAttachment keine Items erzeugt und deshalb die
+    // Auswahl nach dem Item-Aufbau selbst gesetzt werden muss.
+    int parameterChoiceIndex (const juce::String& parameterId) const;
     void parameterChanged (const juce::String& parameterID, float newValue) override;
 
     Processor& processor;

@@ -28,6 +28,19 @@ Offene Aufgaben und Ideen. Entscheidungen stehen in `docs/entscheidungen.md`.
   bringen als Instrument keinen Sound — erwartet; nur relevant, wenn Effekt-Support gewuenscht
 - [ ] Reason Rack Plugin.vst3: Blocklist entfernen, sobald ein Hersteller-Update den pluginseitigen
   Absturz (AV in processBlock) nachweislich behebt (ADR 0009)
+- [ ] VST2-Plugins laden: zurueckgestellt (Entscheidungen 125-127). Noetig waeren
+  `juce_set_vst2_sdk_path(...)` + `JUCE_PLUGINHOST_VST=1` + `InstrumentHost.cpp:229`
+  (vergleicht den Formatnamen hart auf "VST3") + Picker-Filter "*.vst3" -> "*.vst3;*.dll".
+  Quellen fuer die zwei ABI-Header sind gemessen (127): Steinbergs Archiv
+  `vstsdk3612_03_12_2018_build_67.zip` ist noch ladebar (93,9 MB), enthaelt aber nur die
+  Wrapper, nicht `aeffect.h`/`aeffectx.h`; die von JUCE empfohlene 3610 ist 403;
+  Steinbergs GitHub-Repos fuehren kein `vst2.x` mehr; vollstaendig stecken die Header
+  nur noch im Loesch-Patch `a3566b8` aus JUCEs Git-Verlauf. Alle Kopien tragen das
+  distributionsverbot des Steinberg-Lizenztextes und sind damit nur als lokaler,
+  gitignierter Pfad nutzbar. Clean-Room-Alternative ungeeignet (157 von 158
+  Identifier anders benannt, Funktions-Slots als `_unknown[56]`; Entscheidung 126).
+  Auf diesem Rechner gibt es zudem keine VST2-.dll, und 32-Bit-VST2 kann ein
+  64-Bit-Host nicht laden - ohne Testmaterial unbeweisbar.
 
 ## Erledigt
 

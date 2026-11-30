@@ -679,3 +679,132 @@ Pentatonik-Tabellen erweitert (Runde 25).
     Verteilvertrag ist der Branch `release/v0.1.7-stable`. Bewusst so
     belassen, bis v0.1.8 faktisch abgenommen wird; dann Version, Tag und
     Artefaktname gemeinsam anheben.
+
+## Runde 30 (Klaviatur-Realitaet, leere Combos, VST2)
+
+123. **Piano-Roll als echte Klaviatur (3D)** - Weisse Tasten mit vertikalem
+    Verlauf (hell oben, ca. 20 % dunkler unten), schwarze Tasten 58 % Breite
+    / 62 % Hoehe ueber den Weiss-Grenzen, harter 2-px-Schatten nach
+    rechts/unten und 1 px Glanzkante oben, 1 px Fuge. Aktive Tasten:
+    gelber Verlauf + 2 px tiefer gesetzt (Gedrück-Effekt). Duenne
+    Oktavgrenze am jeweiligen C. Beschriftung (Q2=A, Q9=A): Schriftfarbe
+    folgt der Tastenfarbe - dunkel auf weissen, hell
+    (`text()`) auf schwarzen Tasten, schwarze in 7 pt; C traegt die
+    Oktavnummer (`noteToken`, z. B. „C4“), alle anderen nur den Tonnamen
+    (`rootDisplayLabel`). Realisiert mit `juce::ColourGradient` - JUCE 9.0.5
+    hat **kein** `juce::LinearGradient` (belegt:
+    `extern/JUCE/modules/juce_graphics/colour/` fuehrt nur
+    `juce_ColourGradient.h` und `juce_TwoPointConicalGradient.h`).
+    Live-Gradienten statt ImageView-Cache (Q7=A): die Zone ist ~900x60 px,
+    der Repaint war bereits vorhanden.
+124. **Combos setzen ihre Auswahl aus dem Parameterwert** - Grundton- und
+    Skala-Combo waren beim Start leer (`Idx=-1`), obwohl beide Parameter den
+    Default 0 haben. Ursache: `addChoice` erzeugt den
+    `ComboBoxAttachment`, die Items aber erst spaeter ueber
+    `refreshChoiceItems` entstehen; der Anhang konnte nichts auswehlen, und
+    die Funktion bekam als „vorherige Auswahl“ -1 zurück. Jetzt übergibt
+    `refreshChoiceItems` einen `fallbackIndex`, und der Editor liest ihn ueber
+    `parameterChoiceIndex()` aus dem APVTS. Verifikation per UI Automation:
+    Grundton „C“, Skala „Lydisch“ (gesetzter Zustand), Step-Modi „Play“.
+    Nebenbefund: die acht Step-Modus-Combos hatten **ueberhaupt keine
+    Items** (der Attachment fuellt sie laut
+    `juce_ParameterAttachments.h` nicht) — Play/Hold/Rest/Ratchet war im UI
+    nicht waehlbar, bestand seit v0.1.4 und steckte auch im ausgelieferten
+    ZIP. Werden jetzt aus `params::kChoices39` befuellt.
+125. **VST2-Hosting zurueckgestellt** - Technisch moeglich, aber auf diesem
+    Rechner ohne Wert und ohne Testmaterial:
+    (a) JUCE 9.0.5 braucht nur zwei Header
+        (`<pluginterfaces/vst2.x/aeffect.h>`, `aeffectx.h`, belegt in
+        `juce_VSTPluginFormatImpl.h:61-62`); das SDK ist nirgends im Repo
+        (Submodul enthaelt nur VST3_SDK 3.8.0/MIT und LV2_SDK).
+    (b) Noetig waeren `juce_set_vst2_sdk_path(...)` vor den Zielen +
+        `JUCE_PLUGINHOST_VST=1` per `target_compile_definitions` (CMake setzt
+        das Flag nicht) + Anpassung von `InstrumentHost.cpp:229`, das den
+        Formatnamen hart auf `"VST3"` vergleicht, + Picker-Filter
+        `PluginEditor.cpp:922` ("*.vst3").
+    (c) Rechtlich: Steinberg hat das VST2.4-SDK seit Okt. 2018 eingestellt;
+        Weitergabe untersagt - und zwar laut Lizenztext der Header selbst
+        („This Software Development Kit may not be distributed in parts or its
+        entirety without prior written agreement by Steinberg“). damit ist
+        keine dieser Quellen als Repo-Inhalt tauglich — siehe Entscheidung 126.
+    (d) Praktisch: **keine** VST2-.dll auf diesem System (Program Files\VST,
+        Common Files\VST2, %APPDATA%\VST, Registry: alle leer) und 32-Bit-
+        VST2 kann ein 64-Bit-Heptachord grundsätzlich nicht laden. Ohne
+        Testmaterial waere die Funktion unbeweisbar, ihr Ausfallbild
+        (ABI-Bruch) ein App-Crash wie beim Reason-Rack.
+    Deshalb: keine Umsetzung, nur diese Notiz.
+
+126. **Eignungspruefung Xaymar/vst2sdk (Clean-Room) fuer unser VST2-Hosting** -
+    Lizenz technisch einwandfrei (BSD-3-Clause, header-only, seit 2020, letzter
+    Push 2026-05, 148 Stars, keine Releases - nur git), aber **kein Drop-in**
+    fuer JUCE 9.0.5. Nachgemessen an den vier Host-Quellen
+    (`juce_VSTPluginFormatImpl.h`, `juce_VSTCommon.h`, `juce_VSTMidiEventList.h`,
+    `juce_VSTPluginFormat.cpp`):
+    - Pfad: JUCE erwartet exakt `<pluginterfaces/vst2.x/aeffect.h>` und
+      `<.../aeffectx.h>` (Impl:61-62). Das Repo liefert nur
+      `include/vst.h`, `include/vst.hpp`, `include/cvst`.
+    - Namespace: JUCE wickelt die Includes in `namespace Vst2 { struct AEffect;
+      #include ... }` und schreibt `Vst2::AEffect`, `Vst2::effProcessEvents`,
+      `Vst2::VstEvents`, `Vst2::VstTimeInfo`, `Vst2::VstInt32`. `vst.h` fuehrt
+      0 namespace-Deklarationen und eigene Namen (`vst_effect_t`,
+      `VST_EFFECT_OPCODE_*`, `VST_HOST_OPCODE_*`).
+    - Identifier-Abgleich: von **158** vom Host verwendeten SDK-Kennungen sind
+      im Clean-Room-Header nur **1** gleich benannt - **157 fehlen**.
+    - Felder: JUCE nutzt `magic`, `dispatcher`, `setParameter`, `getParameter`,
+      `resvd2`, `object`, `numInputs`, `numOutputs`; das SDK benennt sie
+      `magic_number`, `control`, `set_parameter`, `get_parameter`,
+      `_unknown_02/03`, `effect_internal`/`host_internal`, `num_inputs/outputs`.
+    - Kritisch: JUCE ruft `processReplacing` und `processDoubleReplacing`
+      **namentlich** auf (Impl:2482/2500). Der Clean-Room-Struct parkt den
+      VST2.4-Schwanz als `uint8_t _unknown[56]` - diese Slots gibt es dort
+      nicht als Felder. Ein Adapter muesste Offset-Annahmen treiben; falsch
+      gemappt sind es Laufzeitfehler (Sprung ins Nichts) - genau das
+      Ausfallbild, das beim Reason-Rack zu ADR 0009 zwang.
+    - Opcodes/Werte passen dagegen (0x00 initialize, 0x01 destroy,
+      0x02 setProgram, 0x03 getProgram . . .), teils mit Alias-Namen.
+    - DPF-Referenz richtig einordnen: DPF vendoriert
+      `distrho/src/xaymar-vst2/vst.h` in `DistrhoPluginVST2.cpp`, also fuer den
+      **Bau** von VST2-Plugins, nicht fuer das **Hosten**. Belegt daher nicht,
+      dass ein JUCE-Host damit läuft.
+127. **Quellenlage fuer die beiden ABI-Header (gemessen 30.11.2026)** - Die
+    Frage "gibt es nutzbare Quellen?" ist mit **ja, aber nicht als
+    Repo-Inhalt** beantwortet:
+    - `download.steinberg.net/sdk_downloads/vstsdk3612_03_12_2018_build_67.zip`
+      ist **offiziell noch ladbare** (HTTP 206, 93.933.938 Bytes). Es enthaelt
+      aber nur die Wrapper (`public.sdk/source/vst2.x/audioeffect{,x}.h/.cpp`,
+      `aeffeditor.h`, `vstplugmain.cpp`) - **keine** `aeffect.h`/`aeffectx.h`
+      (0 Namens-Treffer im Archiv, kein `pluginterfaces/vst2.x`). Die Wrapper
+      binden ihrerseits `#include "pluginterfaces/vst2.x/aeffect.h"` ein,
+      referenzieren also fehlende Dateien.
+    - Die von JUCE empfohlene Version `vstsdk3610_11_06_2018_build_37.zip` wie
+      auch 3.6.8/3.6.7/`vstsdk2.4.zip`: **HTTP 403**, nicht mehr verfuegbar.
+    - Steinbergs GitHub: `vst3sdk` ist ein Submodul-Aggregator (13 Top-Eintraege);
+      im Teil-Repo `vst3_pluginterfaces` existiert `vst2.x` auf master und in
+      allen Tags v3.7.1-v3.8.1 **nicht** mehr (raw 404, Baum 70-73 Pfade,
+      0 VST2-Treffer).
+    - **Fund im Git-Verlauf**: JUCEs Entfernungs-Commit
+        `a3566b8` ("Removed the embedded VST2 SDK") loescht exakt
+        `modules/juce_audio_processors/format_types/VST3_SDK/pluginterfaces/vst2.x/`
+        `{aeffect.h, aeffectx.h, vstfxstore.h}` und der oeffentliche Patch
+        enthaelt den vollstaendigen Geloeschten Inhalt (rekonstruiert:
+        aeffect.h 18.550 Zeichen/391 Zeilen, aeffectx.h 65.086 Zeichen).
+        In den JUCE-Tags 5.0.0-7.0.0 sind die Dateien nicht per raw ladbar,
+        weil `VST3_SDK` dort Submodul war (deshalb alle raw-404).
+    - **Lizenz der Header selbst** (waortlich aus dem rekonstruierten
+      aeffect.h, "(c) 2018 Steinberg"): „This Software Development Kit **may
+      not be distributed in parts or its entirety** without prior written
+      agreement by Steinberg Media Technologies GmbH." sowie „This SDK **must
+      not be used to re-engineer or manipulate** any technology used in any
+      Steinberg or Third-party application . . . unless permitted by law."
+      -> **Weitergabe untersagt**: in unser oeffentliches GitHub-Repo darf
+      keine dieser Kopien wandern; nutzbar nur als **lokaler, gitignierter**
+      SDK-Pfad. Die Re-Engine-Klausel steht zusaetzlich im Spannungsverhaeltnis
+      zum Clean-Room-Ansatz (126); rechtliche Bewertung gehoert zu einem/der
+      Anwaeltin, nicht in dieses Log.
+    - Gegenprobe: die echten Header bestaetigen genau die ABI-Form, die JUCE
+      braucht - `struct AEffect` mit `magic`, `dispatcher`, `process`,
+      `setParameter`, `getParameter`, `numPrograms/Params/Inputs/Outputs`,
+      `flags`, `resvd1/resvd2`, `initialDelay`, `object`, `user`, `uniqueID`,
+      `version`, **`processReplacing`**, **`processDoubleReplacing`**,
+      `future[56]`; `aeffectx.h` mit `VstEvents`, `VstMidiEvent`, `VstTimeInfo`,
+      `VstSpeakerArrangement`, `VstPinProperties`.

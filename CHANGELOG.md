@@ -29,6 +29,19 @@ Die Detailentscheidungen stehen im Log `docs/entscheidungen.md`.
   Label nur Skalenname; Preset-Wechsel ändert den global gewählten
   Grundton nicht mehr (`applyPreset` überspringt `id_root`). Zusatz-Presets
   aus Fremdquellen behalten ihren Autor-Namen (Entscheidung 119).
+- Piano-Roll wie eine echte Klaviatur: helle weiße Tasten mit vertikalem
+  Verlauf, dunkle schwarze Tasten (58 % Breite, 62 % Höhe) mit hartem
+  Schatten und Glanzkante, aktive Tasten gelb und 2 px eingesenkt, dünne
+  Oktavgrenze am C. Schriftfarbe folgt der Tastenfarbe (dunkel auf weißen,
+  hell auf schwarzen Tasten, schwarze in 7 pt); C zeigt die Oktavnummer
+  (C4), die übrigen Tasten nur den Tonnamen (Entscheidung 123).
+- Fix: leere Auswahl-Combos. Grundton und Skala waren beim Start leer, weil
+  der `ComboBoxAttachment` die Auswahl setzte, bevor es überhaupt Items gab.
+  Beim ersten Aufbau wird der Index jetzt aus dem Parameterwert gesetzt
+  (Entscheidung 124). Dabei fiel auf: die acht Step-Modus-Combos hatten nie
+  Items und waren damit unbedienbar — Play/Hold/Rest/Ratchet war nicht
+  wählbar (bestand seit v0.1.4, auch im ausgelieferten ZIP); sie werden
+  jetzt aus der Parameter-Tabelle befüllt.
 - Release-Artefakt: Der ZIP-Name folgt weiterhin `CMake VERSION 0.1.7`
   (`Heptachord-0.1.7-win.zip`), enthält aber schon diese v0.1.8-Arbeit —
   der Branch `release/v0.1.7-stable` ist die Verträge, ein `v0.1.7`-Tag
@@ -80,7 +93,7 @@ werden damit abgelöst. Der Branch `release/v0.1.7-stable` enthält diesen Stand
   keine hartcodierten Windows-Pfade und keine Schreibzugriffe im Normalbetrieb.
 
 ZIP `Heptachord-0.1.7-win.zip` (5,5 MB), SHA-256:
-`70BD25297E44F611751E093089AC78A11CA933BE9B5781A36FFB4B9CF4AEE18A`
+`86EB437C9F6D2388B2F40CA97A7C34D06D97A796B5CD7AB69731256208C65CAA`
 
 ## v0.1.4
 
