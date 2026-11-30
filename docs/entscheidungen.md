@@ -808,3 +808,35 @@ Pentatonik-Tabellen erweitert (Runde 25).
       `version`, **`processReplacing`**, **`processDoubleReplacing`**,
       `future[56]`; `aeffectx.h` mit `VstEvents`, `VstMidiEvent`, `VstTimeInfo`,
       `VstSpeakerArrangement`, `VstPinProperties`.
+
+## Runde 31 (Metronom + UI-Trennung Zyklus/Live)
+
+128. **Zyklus-Export und Live-Aufnahme optisch trennen** - Die Steps-Titelzeile
+    enthielt bisher alle Knöpfe gemischt. Neu: links `EXPORT · DRAG · WAV · NOTEN`
+    (Zyklus-Export, rendert aus dem Step-Plan, `renderCycle`), rechts
+    `REC · PLAY · STOP · CLEAR · SPEICHERN · DRAG REC · Ziel` (Live-Aufnahme,
+    schreibt echte gespielte Ticks). `DRAG REC` wurde nach `SPEICHERN` gezogen,
+    eine 1px-Trennlinie in `paint()` markiert die Grenze. Das Statuslabel
+    trägt nun das Präfix `AUFNAHME · `, alle Tooltails der Gruppe erhalten
+    Präfixe `Zyklus-Export:` / `Live-Aufnahme:`. Betroffen: `PluginEditor.cpp`
+    (`resized`, `paint`, Tooltip-Texte, `updateRecordingStatus`). Keine
+    Code-Logik-Änderung, nur Layout/Bezeichnung.
+
+129. **Zuschaltbares Metronom + 4-to-the-floor-Rhythmusgruppe (nur Standalone)**
+    - **Core:** `Metronome.h/cpp` (ADR 0007: JUCE-frei). Drei monophone Stimmen
+      (Klick, Kick, HiHat) rendern sample-genau in `processBlock` additiv in
+      den Ausgabepuffer. Klick: 30 ms Sine 1000 Hz, Akzent auf Takt 1/3 (0.60
+      Pegel vs. 0.30). Kick: 70 ms Sine-Sweep 110→45 Hz, 0.55 Pegel. HiHat:
+      150 ms Hochpass-Rauschen, 0.22 Pegel. Sync via `HostTimeline.ppqPosition`:
+      erster Trigger auf dem naechsten Viertel nach Transport-Start, dann
+      streng raster-basiert. Stopp schneidet laufende Ausklaenge hart ab.
+    - **Processor:** `m_metronome`, `m_metronomeFlags` (Bit 0/1/2), `setMetronome`
+      (atomar vom UI-Thread). Nur Standalone, VST3 bleibt still (ADR 0001).
+    - **Editor:** drei `ToggleButton` rechts in der GLOBAL-Titelzeile
+      (Entscheidung 129): `Klick` / `Kick` / `HiHat`, Default aus. Zustand
+      ist reine Laufzeit (kein Parameter, kein Preset, ID-Freeze ADR 0003
+      unberührt). Catch2-Tests: `test_metronome.cpp` (Stillstand, Viertel,
+      Akzent 1/3, Kick/HiHat-Position, Start-Mitte-Takt, Block-Invarianz).
+    - **Verifikation:** Auto-Test-Sonde `HEPTACHORD_AUTO_METRONOM=1` zeigte
+      `peak_on=0.8817`, `peak_off=0.0000` (harter Stopp). Sonde nach Build
+      wieder entfernt.

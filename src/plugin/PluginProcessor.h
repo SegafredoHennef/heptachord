@@ -9,6 +9,7 @@
 
 #include "core/MidiClock.h"
 #include "core/MidiRender.h"
+#include "core/Metronome.h"
 
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -66,6 +67,10 @@ public:
     bool isStandalone() const noexcept { return wrapperType == wrapperType_Standalone; }
     void toggleStandaloneTransport() noexcept;
     bool isStandalonePlaying() const noexcept { return m_standalonePlaying.load (std::memory_order_relaxed); }
+
+    // Zuschaltbare Metronom-Elemente (nur Standalone, Entscheidung 129).
+    // Reine Laufzeit-Zustaende: kein Parameter, kein Preset, kein MIDI.
+    void setMetronome (bool click, bool kick, bool hihat) noexcept;
 
     // MIDI-Clock-Anzeige fuer den Editor (Entscheidung 79).
     bool clockActive() const noexcept;
@@ -182,6 +187,11 @@ private:
     std::atomic<int> m_stepsPerCycle { 0 };    // activeCount bei Aufnahme-Beginn
     double m_standalonePpq = 0.0;
     std::atomic<float> m_outputPeak { 0.0f };
+
+    // Metronom-Rhythmus (nur Standalone, Entscheidung 129): Bit 0 = Klick,
+    // Bit 1 = Kick, Bit 2 = HiHat; vom UI-Thread geschrieben.
+    Metronome m_metronome;
+    std::atomic<std::uint8_t> m_metronomeFlags { 0 };
 
     juce::MidiBuffer m_keyboardMidi;
     std::mutex m_keyboardMutex;

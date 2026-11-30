@@ -354,6 +354,26 @@ void Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer
                 m_instrument->process (midiMessages, buffer);
         }
 
+        // Metronom-Rhythmus additiv mischen (nur Standalone, Entscheidung 129).
+        // Er erzeugt kein MIDI - Export, Aufnahme und der stille VST3-Bus
+        // (ADR 0001) bleiben unberuehrt.
+        {
+            const auto flags = m_metronomeFlags.load (std::memory_order_relaxed);
+            const MetronomeSettings metronomeSettings { (flags & 1u) != 0u,
+                                                        (flags & 2u) != 0u,
+                                                        (flags & 4u) != 0u };
+            const int channelCount = juce::jmin (2, buffer.getNumChannels());
+
+            if (channelCount > 0)
+            {
+                float* channels[2] = { buffer.getWritePointer (0),
+                                       channelCount > 1 ? buffer.getWritePointer (1)
+                                                        : buffer.getWritePointer (0) };
+                m_metronome.render (channels, channelCount, buffer.getNumSamples(),
+                                    timeline, metronomeSettings);
+            }
+        }
+
         // Diagnose-Peak des Stereo-Ausgangs (fuer die Kanal-Pruefung).
         float peak = m_outputPeak.load (std::memory_order_relaxed);
         for (int ch = 0; ch < std::min (2, buffer.getNumChannels()); ++ch)
@@ -395,6 +415,14 @@ void Processor::injectProgramChange (int program)
 void Processor::toggleStandaloneTransport() noexcept
 {
     m_standalonePlaying.store (! isStandalonePlaying(), std::memory_order_relaxed);
+}
+
+void Processor::setMetronome (bool click, bool kick, bool hihat) noexcept
+{
+    const auto flags = static_cast<std::uint8_t> ((click ? 1u : 0u)
+                                                 | (kick ? 2u : 0u)
+                                                 | (hihat ? 4u : 0u));
+    m_metronomeFlags.store (flags, std::memory_order_relaxed);
 }
 
 void Processor::handleIncomingMidiMessage (juce::MidiInput* source, const juce::MidiMessage& message)

@@ -191,6 +191,10 @@ private:
     // Feature 3: Piano-Roll-Zeile unter dem Grid.
     juce::Rectangle<int> m_pianoRollArea {};
 
+    // Gruppengrenze in der Steps-Titelzeile: links Zyklus-Export, rechts
+    // Live-Aufnahme (Entscheidung 128). Nur Standalone, sonst leer.
+    juce::Rectangle<int> m_groupSeparator {};
+
     // Tastatur des Standalones (QWERTZ-freundlich, siehe ComputerKeyboard.h).
     int keyboardOctave = 0;
     std::set<int> pressedKeys;
@@ -258,6 +262,11 @@ private:
     juce::TextButton saveRecordingButton { "SPEICHERN" };
     juce::Label recordingStatusLabel;
     juce::ComboBox* recordingTargetBox = nullptr;
+    // Metronom-Elemente in der GLOBAL-Titelzeile (nur Standalone,
+    // Entscheidung 129): Klick, 4-to-the-floor Kick, Open HiHat.
+    juce::ToggleButton metronomeClickButton { "Klick" };
+    juce::ToggleButton metronomeKickButton { "Kick" };
+    juce::ToggleButton metronomeHiHatButton { "HiHat" };
     juce::ComboBox* instrumentBox = nullptr;
     juce::TextButton loadButton { "LADEN..." };
     juce::TextButton editButton { "EDITOR" };

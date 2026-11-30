@@ -214,26 +214,26 @@ Editor::Editor (Processor& processorToEdit)
         };
 
         m_content.addAndMakeVisible (exportButton);
-        exportButton.setTooltip ("Einen Zyklus als MIDI-Datei speichern (fester Seed 1)");
+        exportButton.setTooltip ("Zyklus-Export: den aktuellen Step-Zyklus als MIDI-Datei speichern (fester Seed 1)");
         exportButton.onClick = [this] { exportMidi(); };
 
         m_content.addAndMakeVisible (dragButton);
-        dragButton.setTooltip ("Einen MIDI-Zyklus auf ein anderes Programm ziehen");
+        dragButton.setTooltip ("Zyklus-Export: den MIDI-Zyklus in ein anderes Programm ziehen");
         dragButton.onDragStart = [this] { dragMidi(); };
 
         m_content.addAndMakeVisible (dragRecButton);
-        dragRecButton.setTooltip ("Die gesamte aufgenommene Aufnahme (alle Zyklen) ziehen");
+        dragRecButton.setTooltip ("Live-Aufnahme: die gesamte aufgenommene Aufnahme (alle Zyklen) ziehen");
         dragRecButton.onDragStart = [this] { dragRecording(); };
 
         m_content.addAndMakeVisible (wavButton);
-        wavButton.setTooltip ("Einen Zyklus als WAV rendern (Test-Synth)");
+        wavButton.setTooltip ("Zyklus-Export: den Zyklus als WAV rendern (Test-Synth)");
         wavButton.onClick = [this] { exportWav(); };
 
-        notesButton.setTooltip ("Notenfolge als MIDI + Text/CSV exportieren");
+        notesButton.setTooltip ("Zyklus-Export: Notenfolge als MIDI + Text/CSV exportieren");
         notesButton.onClick = [this] { exportNotes(); };
         m_content.addAndMakeVisible (notesButton);
 
-        recButton.setTooltip ("Aufnahme an der naechsten Step-Grenze starten (ersetzt den vorherigen Take)");
+        recButton.setTooltip ("Live-Aufnahme: Aufnahme an der naechsten Step-Grenze starten (ersetzt den vorherigen Take)");
         recButton.onClick = [this]
         {
             if (processor.isRecording() || processor.isRecordingArmed())
@@ -244,11 +244,11 @@ Editor::Editor (Processor& processorToEdit)
         };
         m_content.addAndMakeVisible (recButton);
 
-        playButton.setTooltip ("Aufnahme abspielen (ohne Engine-Noten)");
+        playButton.setTooltip ("Live-Aufnahme abspielen (ohne Engine-Noten)");
         playButton.onClick = [this] { if (processor.isPlaying()) processor.stopPlayback(); else processor.startPlayback(); updateRecorderButtons(); };
         m_content.addAndMakeVisible (playButton);
 
-        stopButton.setTooltip ("Aufnahme, Wiedergabe und Transport stoppen");
+        stopButton.setTooltip ("Stoppt Live-Aufnahme, Wiedergabe und Transport");
         stopButton.onClick = [this]
         {
             processor.stopRecording();
@@ -265,11 +265,11 @@ Editor::Editor (Processor& processorToEdit)
         };
         m_content.addAndMakeVisible (stopButton);
 
-        clearButton.setTooltip ("Aufnahme loeschen");
+        clearButton.setTooltip ("Live-Aufnahme loeschen");
         clearButton.onClick = [this] { processor.clearRecording(); updateRecorderButtons(); updateRecordingStatus(); };
         m_content.addAndMakeVisible (clearButton);
 
-        saveRecordingButton.setTooltip ("Die gesamte Aufnahme (alle Zyklen) als MIDI-Datei speichern");
+        saveRecordingButton.setTooltip ("Live-Aufnahme: alle Zyklen als MIDI-Datei speichern");
         saveRecordingButton.onClick = [this] { saveRecording(); };
         m_content.addAndMakeVisible (saveRecordingButton);
 
@@ -297,6 +297,26 @@ Editor::Editor (Processor& processorToEdit)
 
         updateRecorderButtons();
         updateRecordingStatus();
+
+        // Metronom-Schalter (Entscheidung 129): Zustand haengt am Processor,
+        // nicht an Parametern - sie werden weder automatisiert noch gespeichert.
+        const auto connectMetronomeToggle = [this] (juce::ToggleButton& button)
+        {
+            m_content.addAndMakeVisible (button);
+            button.onClick = [this]
+            {
+                processor.setMetronome (metronomeClickButton.getToggleState(),
+                                        metronomeKickButton.getToggleState(),
+                                        metronomeHiHatButton.getToggleState());
+            };
+        };
+
+        metronomeClickButton.setTooltip ("Metronom: Klick auf jeden Viertel, Akzent auf 1 und 3 (laeuft nur mit dem Transport)");
+        metronomeKickButton.setTooltip ("Rhythmus: Sine-Kick auf jeden Viertel, 4-to-the-floor (laeuft nur mit dem Transport)");
+        metronomeHiHatButton.setTooltip ("Rhythmus: Open HiHat auf den Offbeats (laeuft nur mit dem Transport)");
+        connectMetronomeToggle (metronomeClickButton);
+        connectMetronomeToggle (metronomeKickButton);
+        connectMetronomeToggle (metronomeHiHatButton);
 
         instrumentBox = combos.add (new juce::ComboBox());
         instrumentBox->setJustificationType (juce::Justification::centredLeft);
@@ -1087,8 +1107,10 @@ void Editor::updateRecordingStatus()
         {
             // Am Zielpunkt ist der naechste Zyklus gerade begonnen; die
             // Anzeige bleibt beim erreichten Ziel statt "3/2" zu zeigen.
+            // Das Praefix sagt, dass es um die Live-Aufnahme geht - der
+            // Zyklus-Export rendert dagegen aus dem Step-Plan (Entscheidung 128).
             const int shown = target > 0 ? juce::jmin (cycle, target) : cycle;
-            text = "Zyklus " + juce::String (shown);
+            text = "AUFNAHME " + juce::String (shown);
             if (target > 0)
                 text += "/" + juce::String (target);
             text += " · Step " + juce::String (step) + "/" + juce::String (per);
@@ -1096,7 +1118,7 @@ void Editor::updateRecordingStatus()
     }
     else if (processor.isRecordingArmed())
     {
-        text = "REC bereit …";
+        text = "AUFNAHME bereit …";
     }
 
     recordingStatusLabel.setText (text, juce::dontSendNotification);
@@ -1678,6 +1700,15 @@ void Editor::paintContent (juce::Graphics& g)
     panel (voicesArea, "STIMMEN");
     panel (stepsArea, "STEPS");
 
+    // Trennlinie zwischen Zyklus-Export und Live-Aufnahme (Entscheidung 128).
+    if (! m_groupSeparator.isEmpty())
+    {
+        g.setColour (HeptachordLookAndFeel::line());
+        g.drawVerticalLine (m_groupSeparator.getCentreX(),
+                            static_cast<float> (m_groupSeparator.getY()),
+                            static_cast<float> (m_groupSeparator.getBottom()));
+    }
+
     // Step-Highlight: gefuellter Hintergrund der aktiven Spalte + Playhead (Standalone).
     if (standalone && m_highlightedStep >= 0 && m_highlightedStep < 8)
     {
@@ -1780,6 +1811,8 @@ void Editor::resized()
     layoutSteps (stepsArea);
 
     // Export- und Recorder-Knoepfe in der Steps-Titelzeile (M1/M2, ADR 0010).
+    // Gruppen (Entscheidung 128): links Zyklus-Export, rechts Live-Aufnahme;
+    // die Luecke dazwischen traegt die Trennlinie aus paint().
     if (standalone)
     {
         auto titleRight = stepsArea.reduced (kPanelPadding, 3)
@@ -1787,15 +1820,16 @@ void Editor::resized()
                               .removeFromRight (940);
         exportButton.setBounds (titleRight.removeFromLeft (72).reduced (0, 1));
         dragButton.setBounds (titleRight.removeFromLeft (70).reduced (0, 1));
-        dragRecButton.setBounds (titleRight.removeFromLeft (88).reduced (0, 1));
         wavButton.setBounds (titleRight.removeFromLeft (60).reduced (0, 1));
         notesButton.setBounds (titleRight.removeFromLeft (60).reduced (0, 1));
-        recordingStatusLabel.setBounds (titleRight.removeFromLeft (155).reduced (0, 1));
+        m_groupSeparator = titleRight.removeFromLeft (9);
+        recordingStatusLabel.setBounds (titleRight.removeFromLeft (160).reduced (0, 1));
         recButton.setBounds (titleRight.removeFromLeft (52).reduced (0, 0));
         playButton.setBounds (titleRight.removeFromLeft (52).reduced (0, 0));
         stopButton.setBounds (titleRight.removeFromLeft (52).reduced (0, 0));
         clearButton.setBounds (titleRight.removeFromLeft (52).reduced (0, 0));
         saveRecordingButton.setBounds (titleRight.removeFromLeft (80).reduced (0, 1));
+        dragRecButton.setBounds (titleRight.removeFromLeft (88).reduced (0, 1));
         recordingTargetBox->setBounds (titleRight.removeFromLeft (130).reduced (0, 0));
     }
 
@@ -1839,7 +1873,17 @@ void Editor::layoutHeader (juce::Rectangle<int> area)
 void Editor::layoutGlobal (juce::Rectangle<int> area)
 {
     auto inner = area.reduced (kPanelPadding);
-    inner.removeFromTop (kZoneTitleHeight);
+    auto titleRow = inner.removeFromTop (kZoneTitleHeight);
+
+    // Metronom-Schalter rechts in der GLOBAL-Titelzeile (nur Standalone,
+    // Entscheidung 129); links steht der Zonentitel "GLOBAL".
+    if (standalone)
+    {
+        constexpr int width = 56;
+        metronomeHiHatButton.setBounds (titleRow.removeFromRight (width));
+        metronomeKickButton.setBounds (titleRow.removeFromRight (width));
+        metronomeClickButton.setBounds (titleRow.removeFromRight (width));
+    }
 
     constexpr int count = 12;
     const int cellWidth = inner.getWidth() / count;

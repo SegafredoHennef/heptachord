@@ -4,10 +4,18 @@ Die Detailentscheidungen stehen im Log `docs/entscheidungen.md`.
 
 ## v0.1.8 (in Arbeit)
 
-- Pentatonik als Skala: zwei neue Choices (Index 8 „Pentatonik Dur",
-  9 „Pentatonik Moll"), `kNumScales` 8 → 10; Grad-Raum 5 Stufen pro Oktave
-  (ADR 0011, Entscheidungen 104–113). Harmonie erzeugt bei gewählter
-  Pentatonik ausschließlich Töne der Tabelle; REC/MIDI/NOTEN-Export spiegeln das.
+- Zuschaltbares Metronom + 4-to-the-floor-Rhythmusgruppe (nur Standalone,
+  Entscheidung 129): drei Schalter in der GLOBAL-Titelzeile — **Klick** (jeder
+  Viertel, Akzent auf 1 und 3), **Kick** (Sine-Sweep 110→45 Hz, 70 ms),
+  **HiHat** (Open, Offbeats). Sync ab Transport-Start; generiert kein MIDI,
+  Export/Aufnahme/VST3-Bus bleiben unberührt (ADR 0001).
+- UI: Zyklus-Export und Live-Aufnahme in der Steps-Titelzeile optisch getrennt
+  (Entscheidung 128): `DRAG REC` nach rechts hinter `SPEICHERN`, 1px-Trennlinie,
+  Statuslabel mit Präfix `AUFNAHME · `, Tooltip-Präfixe `Zyklus-Export:` /
+  `Live-Aufnahme:` an allen Export- und Recorder-Buttons.
+- Release-Artefakt: `Heptachord-0.1.7-win.zip` (CMake VERSION 0.1.7),
+  SHA256 `500F65FF70F1402A38726CB6B4AA6E6BF8842B77AD75FAA79D948AF55DC8C2AA`,
+  126 Dateien, 120 Factory-Presets (keine `sh_*`), EXE byte-identisch mit Build.
 - +24 Factory-Presets (12 Grundtöne × 2), gesamt 120; eigene `p`-Reihe
   (p01–p24), bestehende 96 Dateinamen unverändert.
 - Notenanzeige (Feature 2): vier Zeilen (Thru/H1/H2/H3) mit Pitch-Token

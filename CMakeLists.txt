@@ -27,6 +27,7 @@ add_library(heptachord_core STATIC
     src/core/MidiClock.cpp
     src/core/SettingsFromValues.cpp
     src/core/MidiRender.cpp
+    src/core/Metronome.cpp
 )
 target_include_directories(heptachord_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(heptachord_core PUBLIC cxx_std_20)
@@ -122,6 +123,7 @@ add_executable(heptachord_tests
     tests/test_audioexport.cpp
     tests/test_recorder.cpp
     tests/test_keyboardinput.cpp
+    tests/test_metronome.cpp
     src/plugin/ProcessorBridge.cpp
     src/plugin/TestSynth.cpp
     src/plugin/KeyboardInput.cpp
