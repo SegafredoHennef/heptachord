@@ -25,6 +25,12 @@ public:
     const juce::String& getName() const noexcept { return name; }
     const ParameterValues& getValues() const noexcept { return values; }
 
+    // Der Dateiname, aus dem das Preset geladen wurde (leer bei aus dem
+    // Editor erzeugten Presets). Erlaubt es, Factory-Presets
+    // (heptachord_*) von Zusatz-Presets zu unterscheiden.
+    const juce::String& getSourceFileName() const noexcept { return sourceFileName; }
+    void setSourceFileName (const juce::String& file) { sourceFileName = file; }
+
     // Serialisiert zu einem JSON-String.
     juce::String toJson() const;
 
@@ -47,6 +53,7 @@ public:
 
 private:
     juce::String name;
+    juce::String sourceFileName;
     ParameterValues values;
 
     static juce::String parametersToJson (const ParameterValues& v);

@@ -98,7 +98,9 @@ Preset Preset::loadFromFile (const juce::File& file)
         throw std::runtime_error ("Datei nicht gefunden: " + file.getFullPathName().toStdString());
 
     const juce::String json = file.loadFileAsString();
-    return fromJson (json);
+    Preset preset = fromJson (json);
+    preset.sourceFileName = file.getFileName();
+    return preset;
 }
 
 void Preset::saveToFile (const juce::File& file) const

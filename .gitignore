@@ -15,3 +15,6 @@ __pycache__/
 
 # Release-Artefakte
 release/
+
+# Lokal nachgebaute Zusatz-Presets (aus Fremd-Exporten, nicht Teil des Release)
+presets/sh_*.heptachord

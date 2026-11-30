@@ -647,3 +647,35 @@ Pentatonik-Tabellen erweitert (Runde 25).
     `D6AB8913C61ECB9329B2B68E08C4E70FAC632D2AAA4F5F73F88518C7C24FE2DF`.
     Wie in 103 wurde die SHA-Zeile vor dem Packen neutralisiert und danach
     in CHANGELOG und README eingetragen. Der SHA aus 103 ist damit ueberholt.
+
+## Runde 29 (Preset-Auswahl)
+
+119. **Preset-Auswahl ohne Grundton** - Die Combo zeigte "C Dur", "Cis Dur",
+    ... — 12 Eintraege pro Charakter, obwohl der Grundton global in der
+    Global-Sektion gewaehlt wird und das Charakter-Muster pro Skala
+    identisch ist (Test "Charakter-Pattern ist pro Skala identisch").
+    Neu: pro Skala genau ein Eintrag, Label = reiner Skalenname (ohne
+    Grundton). `applyPreset()` ueberspringt `id_root` (wie schon `id_reset`
+    und `id_names_mode`): Preset-Wechsel aendert den Grundton nicht.
+    Zusatz-Presets aus Fremdquellen (nicht `heptachord_*`) behalten ihren
+    Autor-Namen und werden nicht dedupliziert.
+120. **Preset-Combo sichtbar und rechts platziert** - Der `presetBox` war
+    nie zu `m_content` hinzugefuegt (nur `combos.add`), dadurch unbenutzbar.
+    Jetzt `addAndMakeVisible`. `layoutHeader` reserviert Platz fuer
+    unsichtbare Combo-Buttons (namesBox) nicht mehr, dadurch rueckt die
+    Preset-Combo von x~384 auf x~524 und ueberdeckt den Untertitel
+    "... Clock: intern 120 BPM" nicht mehr.
+121. **Release-ZIP nur mit Factory-Presets; README ohne Hash-Doppelei** -
+    Das Packaging-Skript kopierte `presets/*.heptachord` und haette damit
+    lokal nachgebaute Zusatz-Presets (100 Stueck) mit in ein verteilbares
+    Artefakt genommen. Jetzt explizit nur `heptachord_*.heptachord` — das
+    ZIP enthaelt damit stets genau die 120 Factory-Presets. Zusatz-Presets
+    bleiben reine Entwickler-Localia. Da `README.md` selbst im ZIP liegt,
+    fuehrt es den ZIP-Hash nicht mehr einzeln, sondern verweist nur auf
+    `CHANGELOG.md`; die SHA steht damit an genau einer Stelle.
+122. **ZIP-Artefaktname hinter Branch-Realitaet** - Seit dem Pentatonik-Merge
+    (`6f81f99`) enthaelt `Heptachord-0.1.7-win.zip` auch v0.1.8-Arbeit: der
+    Name folgt `CMake VERSION 0.1.7`, einen `v0.1.7`-Tag gibt es nicht, und
+    Verteilvertrag ist der Branch `release/v0.1.7-stable`. Bewusst so
+    belassen, bis v0.1.8 faktisch abgenommen wird; dann Version, Tag und
+    Artefaktname gemeinsam anheben.

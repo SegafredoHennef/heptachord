@@ -162,10 +162,9 @@ Editor::Editor (Processor& processorToEdit)
 
     presetBox = combos.add (new juce::ComboBox());
     presetBox->setJustificationType (juce::Justification::centredLeft);
-    presetBox->setTooltip ("Factory-Preset laden");
-    presetBox->setVisible (false);  // aus der Kopfzeile entfernt (redundant)
+    presetBox->setTooltip ("Preset laden");
 
-    presetBox->setSelectedItemIndex (-1, juce::dontSendNotification);
+    presetBox->setSelectedId (0, juce::dontSendNotification);
     presetBox->onChange = [this] { applySelectedPreset(); };
 
     // GUI-Zoom in festen Stufen (Standalone + VST3). Nur der Inhalts-
@@ -192,6 +191,7 @@ Editor::Editor (Processor& processorToEdit)
         resized();
     };
     m_content.addAndMakeVisible (*zoomBox);
+    m_content.addAndMakeVisible (*presetBox);
 
     m_content.addAndMakeVisible (resetButton);
     resetButton.setTooltip ("Setzt das Raster am naechsten Step-Rand auf Step 1");
@@ -863,12 +863,14 @@ void Editor::updateTransportButton()
 
 void Editor::applySelectedPreset()
 {
-    const int index = presetBox->getSelectedItemIndex();
+    // itemId 0 ist der deaktivierte Platzhalter; Preset-Eintraege laufen ab 1.
+    const int id = presetBox->getSelectedId();
 
-    if (index < 0 || index >= static_cast<int> (factoryPresets.size()))
+    if (id < 1 || id > static_cast<int> (presetItemTargets.size()))
         return;
 
-    applyPreset (factoryPresets[static_cast<std::size_t> (index)]);
+    const int presetIndex = presetItemTargets[static_cast<std::size_t> (id - 1)];
+    applyPreset (factoryPresets[static_cast<std::size_t> (presetIndex)]);
 }
 
 void Editor::applyPreset (const Preset& preset)
@@ -881,6 +883,9 @@ void Editor::applyPreset (const Preset& preset)
             continue;
 
         if (i == params::id_names_mode) // Anzeige-Modus bleibt erhalten (Decision 83).
+            continue;
+
+        if (i == params::id_root) // Grundton ist eine globale Wahl (Decision 119).
             continue;
 
         const auto& p = params::kParams[static_cast<std::size_t> (i)];
@@ -1307,24 +1312,49 @@ int Editor::currentNameMode() const
 
 juce::String Editor::presetDisplayName (const Preset& preset) const
 {
+    // Zusatz-Presets aus anderen Quellen tragen einen eigenen, vom Autor
+    // vergebenen Namen und behalten diesen bei.
+    if (! preset.getSourceFileName().startsWith ("heptachord_"))
+        return preset.getName();
+
+    // Factory-Presets: Nur die Skala (der Charakter) wird angezeigt — der
+    // Grundton ist eine globale Wahl und kein Preset-Merkmal (Decision 119).
+    // Der Label-Text folgt dem Bezeichnungsmodus.
     const auto& values = preset.getValues();
-    const int root = static_cast<int> (values[static_cast<std::size_t> (params::id_root)]);
     const int scale = static_cast<int> (values[static_cast<std::size_t> (params::id_scale)]);
     const int mode = currentNameMode();
 
-    return juce::String (notenames::rootDisplayLabel (root, mode)) + " "
-         + juce::String (notenames::scaleDisplayLabel (scale, mode));
+    return juce::String (notenames::scaleDisplayLabel (scale, mode));
 }
 
 void Editor::rebuildPresetItems()
 {
-    const int selected = presetBox->getSelectedItemIndex();
+    const int previousId = presetBox->getSelectedId();
     presetBox->clear (juce::dontSendNotification);
+    presetItemTargets.clear();
 
+    // Factory-Presets: pro Skala nur den ersten Eintrag (Root = C) zeigen;
+    // die 12 Grundtoene sind charaktergleich, und der Grundton wird global
+    // gewaehlt. Zusatz-Presets (nicht heptachord_*) laufen vollstaendig mit.
+    std::vector<int> seenScales;
     for (std::size_t i = 0; i < factoryPresets.size(); ++i)
-        presetBox->addItem (presetDisplayName (factoryPresets[i]), static_cast<int> (i) + 1);
+    {
+        const auto& preset = factoryPresets[i];
 
-    presetBox->setSelectedItemIndex (selected, juce::dontSendNotification);
+        if (preset.getSourceFileName().startsWith ("heptachord_"))
+        {
+            const int scale = static_cast<int> (preset.getValues()[static_cast<std::size_t> (params::id_scale)]);
+            if (std::find (seenScales.begin(), seenScales.end(), scale) != seenScales.end())
+                continue;
+            seenScales.push_back (scale);
+        }
+
+        presetItemTargets.push_back (static_cast<int> (i));
+        presetBox->addItem (presetDisplayName (preset),
+                            static_cast<int> (presetItemTargets.size()));
+    }
+
+    presetBox->setSelectedId (previousId, juce::dontSendNotification);
 }
 
 void Editor::refreshNameLabels()
@@ -1705,9 +1735,9 @@ void Editor::layoutHeader (juce::Rectangle<int> area)
 {
     auto buttons = area;
 
-    // Von rechts: RESET, START/STOP, ZOOM, Bezeichnung, Preset. Der
-    // Transport-Knopf liegt damit zwischen Zoom und Reset; der Zoom bleibt
-    // weit genug rechts, um den Untertitel ("Clock ...") nicht zu ueberdecken.
+    // Von rechts: RESET, START/STOP, ZOOM, Preset (und Bezeichnung, falls
+    // sichtbar). Invisible Combo-Buttons bekommen keinen Platz reserviert,
+    // damit die Preset-Liste nicht in den Untertitel ("Clock ...") ragt.
     resetButton.setBounds (buttons.removeFromRight (84).reduced (2, 6));
 
     if (standalone)
@@ -1716,7 +1746,9 @@ void Editor::layoutHeader (juce::Rectangle<int> area)
     zoomBox->setBounds (buttons.removeFromRight (110).reduced (2, 6));
 
     // Bezeichnungsmodus links neben dem Preset-Selektor (Decision 83).
-    namesBox->setBounds (buttons.removeFromRight (150).reduced (2, 6));
+    if (namesBox->isVisible())
+        namesBox->setBounds (buttons.removeFromRight (150).reduced (2, 6));
+
     presetBox->setBounds (buttons.removeFromRight (160).reduced (2, 6));
 }
 

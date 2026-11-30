@@ -22,6 +22,18 @@ Die Detailentscheidungen stehen im Log `docs/entscheidungen.md`.
   THRU/H1/H2/H3 und die Piano-Roll. `m_lastInputNote` wurde vor dem
   Keyboard-Merge gelesen und in blöcken ohne Note-On zurückgesetzt; beides
   behoben, mit Catch2-Test und Auto-Test-Sonde verifiziert (Entscheidung 115).
+- Preset-Combo in der Kopfzeile sichtbar (sie war nie zum Komponenten-Baum
+  hinzugefügt) und nach rechts gerückt; unsichtbare Combo-Buttons bekommen
+  keinen Platz mehr reserviert (Entscheidung 120).
+- Preset-Auswahl ohne Grundton: ein Eintrag pro Skala (10 Charaktere),
+  Label nur Skalenname; Preset-Wechsel ändert den global gewählten
+  Grundton nicht mehr (`applyPreset` überspringt `id_root`). Zusatz-Presets
+  aus Fremdquellen behalten ihren Autor-Namen (Entscheidung 119).
+- Release-Artefakt: Der ZIP-Name folgt weiterhin `CMake VERSION 0.1.7`
+  (`Heptachord-0.1.7-win.zip`), enthält aber schon diese v0.1.8-Arbeit —
+  der Branch `release/v0.1.7-stable` ist die Verträge, ein `v0.1.7`-Tag
+  existiert nicht. Mit dem v0.1.8-Release werden Versionsnummer und
+  Artefaktname angehoben (Entscheidung 121).
 - Editor-Fensterhöhe 664 → 780 (Entscheidung 114).
 - Core: `notedisplay::stepVoices`/`pianoRollRange`, `voicePitchFor` (JUCE-frei).
 - Prüfung: 164 Testfälle / 22181 Assertions, `ctest --preset ninja` 100 %,
@@ -68,7 +80,7 @@ werden damit abgelöst. Der Branch `release/v0.1.7-stable` enthält diesen Stand
   keine hartcodierten Windows-Pfade und keine Schreibzugriffe im Normalbetrieb.
 
 ZIP `Heptachord-0.1.7-win.zip` (5,5 MB), SHA-256:
-`D6AB8913C61ECB9329B2B68E08C4E70FAC632D2AAA4F5F73F88518C7C24FE2DF`
+`70BD25297E44F611751E093089AC78A11CA933BE9B5781A36FFB4B9CF4AEE18A`
 
 ## v0.1.4
 

@@ -264,6 +264,10 @@ private:
 
     // Factory-Presets (M5).
     std::vector<Preset> factoryPresets;
+    // Die Preset-Auswahl ist dedupliziert: ein Eintrag pro Skala (der
+    // Grundton wird global gewaehlt) plus alle Zusatz-Presets. presetItemTargets
+    // bildet die Combo-Position (itemId - 1) auf den Index in factoryPresets ab.
+    std::vector<int> presetItemTargets;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Editor)
 };

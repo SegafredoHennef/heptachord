@@ -97,7 +97,16 @@ TEST_CASE ("Default-Preset roundtripped ist identisch zu den Defaults", "[preset
 
 TEST_CASE ("Factory-Presets sind valide und laden ohne Fehler", "[preset]")
 {
-    const auto presets = Preset::factoryPresets();
+    const auto allPresets = Preset::factoryPresets();
+    std::vector<Preset> presets;
+    for (const auto& p : allPresets)
+    {
+        // Factory-Presets heissen heptachord_* (diatonisch + Pentatonik);
+        // lokale Zusatz-Presets bleiben aussen vor.
+        const auto fileName = p.getSourceFileName().toStdString();
+        if (fileName.rfind("heptachord_", 0) == 0)
+            presets.push_back(p);
+    }
     REQUIRE (presets.size() == 120);
 
     for (const auto& preset : presets)
@@ -131,7 +140,16 @@ TEST_CASE ("Factory-Presets sind valide und laden ohne Fehler", "[preset]")
 
 TEST_CASE ("Factory-Presets bilden die 120er-Matrix in chromatischer Reihenfolge", "[preset]")
 {
-    const auto presets = Preset::factoryPresets();
+    const auto allPresets = Preset::factoryPresets();
+    std::vector<Preset> presets;
+    for (const auto& p : allPresets)
+    {
+        // Factory-Presets heissen heptachord_* (diatonisch + Pentatonik);
+        // lokale Zusatz-Presets bleiben aussen vor.
+        const auto fileName = p.getSourceFileName().toStdString();
+        if (fileName.rfind("heptachord_", 0) == 0)
+            presets.push_back(p);
+    }
     REQUIRE (presets.size() == 120);
 
     // Slot i = Grundton * 8 + Skala (Decision 82) fuer die 96 diatonischen;
@@ -163,7 +181,16 @@ TEST_CASE ("Factory-Presets bilden die 120er-Matrix in chromatischer Reihenfolge
 
 TEST_CASE ("Charakter-Pattern ist pro Skala identisch, nur der Grundton transponiert", "[preset]")
 {
-    const auto presets = Preset::factoryPresets();
+    const auto allPresets = Preset::factoryPresets();
+    std::vector<Preset> presets;
+    for (const auto& p : allPresets)
+    {
+        // Factory-Presets heissen heptachord_* (diatonisch + Pentatonik);
+        // lokale Zusatz-Presets bleiben aussen vor.
+        const auto fileName = p.getSourceFileName().toStdString();
+        if (fileName.rfind("heptachord_", 0) == 0)
+            presets.push_back(p);
+    }
     REQUIRE (presets.size() == 120);
 
     // Alle Werte von C-Dur bis H-Mixolydisch: Grundton C gegen Grundton F
@@ -204,7 +231,16 @@ TEST_CASE ("Charakter-Pattern ist pro Skala identisch, nur der Grundton transpon
 
 TEST_CASE ("Preset-Namen sind Grundton-zuerst in deutscher Kanon-Form", "[preset]")
 {
-    const auto presets = Preset::factoryPresets();
+    const auto allPresets = Preset::factoryPresets();
+    std::vector<Preset> presets;
+    for (const auto& p : allPresets)
+    {
+        // Factory-Presets heissen heptachord_* (diatonisch + Pentatonik);
+        // lokale Zusatz-Presets bleiben aussen vor.
+        const auto fileName = p.getSourceFileName().toStdString();
+        if (fileName.rfind("heptachord_", 0) == 0)
+            presets.push_back(p);
+    }
     REQUIRE (presets.size() == 120);
 
     REQUIRE (presets[0].getName() == "C Dur");
