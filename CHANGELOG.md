@@ -57,7 +57,7 @@ Die Detailentscheidungen stehen im Log `docs/entscheidungen.md`.
   Artefaktname angehoben (Entscheidung 121).
 - Editor-Fensterhöhe 664 → 780 (Entscheidung 114).
 - Core: `notedisplay::stepVoices`/`pianoRollRange`, `voicePitchFor` (JUCE-frei).
-- Prüfung: 164 Testfälle / 22181 Assertions, `ctest --preset ninja` 100 %,
+- Prüfung: 172 Testfälle / 22334 Assertions, `ctest --preset ninja` 100 %,
   `gen_params.py --check` ok (118 Parameter, Golden-File unverändert).
 
 ## v0.1.7
